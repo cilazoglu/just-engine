@@ -591,48 +591,80 @@ void SYSTEM_PRE_PREPARE_reinit_justclay_if_necessary() {
     }
 }
 
-void SYSTEM_PRE_PREPARE_justclay_set_state(
-    JustClayInput input
+void SYSTEM_PRE_PREPARE_set_justclay_input(
+    JustInput* RES_input,
+    JustClayInput* set_justclay_input,
+    uint32 mouse_button,
+    uint32 clickkey,
+    uint32 nextkey,
+    uint32 prevkey
 ) {
-    // -----
-    // static usize frame = 0;
-    // static Vector2 prev_mouse_position = {0};
-    // if (!Vector2Equals(prev_mouse_position, input.pointer_position)) {
-    //     JUST_LOG_ERROR("[%llu] mouse\n", frame++);
-    //     JUSTCLAY_CURRENT_INPUT_KIND = JUSTCLAY_INPUT_KIND_POINTER;
-    // }
-    // if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_ENTER)) {
-    //     JUST_LOG_ERROR("[%llu] keyboard\n", frame++);
-    //     JUSTCLAY_CURRENT_INPUT_KIND = JUSTCLAY_INPUT_KIND_KEY;
-    // }
-    // prev_mouse_position = input.pointer_position;
-    // -----
+    KeyInputs* RES_key_inputs = &RES_input->keyboard;
+    MouseInputs* RES_mouse_inputs = &RES_input->mouse;
 
-    JUSTCLAY_CURRENT_INPUT_KIND = input.input_kind;
+    JustClayInput justclay_input = *set_justclay_input;
+    if (!Vector2Equals(RES_mouse_inputs->prev_mouse_position, RES_mouse_inputs->mouse_position)) {
+        justclay_input.input_kind = JUSTCLAY_INPUT_KIND_POINTER;
+    }
+    if (
+        key_just_pressed(RES_key_inputs, nextkey)
+        || key_just_pressed(RES_key_inputs, prevkey)
+        || key_just_pressed(RES_key_inputs, clickkey)
+    ) {
+        justclay_input.input_kind = JUSTCLAY_INPUT_KIND_KEY;
+    }
+
+    justclay_input.pointer_position = get_mouse_position(RES_mouse_inputs);
+    justclay_input.nextkey_state = get_key_state(RES_key_inputs, nextkey);
+    justclay_input.prevkey_state = get_key_state(RES_key_inputs, prevkey);
+    justclay_input.clickkey_state =
+        justclay_input.input_kind == JUSTCLAY_INPUT_KIND_POINTER
+            ? get_mouse_button_state(RES_mouse_inputs, mouse_button)
+            : justclay_input.input_kind == JUSTCLAY_INPUT_KIND_KEY
+                ? get_key_state(RES_key_inputs, clickkey)
+                : KEY_STATE_NULL;
+
+    *set_justclay_input = justclay_input;
+}
+
+void SYSTEM_PRE_PREPARE_set_justclay_input_default(
+    JustInput* RES_input,
+    JustClayInput* set_justclay_input
+) {
+    return SYSTEM_PRE_PREPARE_set_justclay_input(
+        RES_input,
+        set_justclay_input,
+        DEFAULT_MOUSE_CLICKBUTTON,
+        DEFAULT_KEYBOARD_CLICKKEY,
+        DEFAULT_KEYBOARD_NEXTKEY,
+        DEFAULT_KEYBOARD_PREVKEY
+    );
+}
+
+void SYSTEM_PRE_PREPARE_justclay_set_state(
+    JustClayInput justclay_input
+) {
+    JUSTCLAY_CURRENT_INPUT_KIND = justclay_input.input_kind;
 
     Clay_SetPointerState(
-        RAYLIB_VECTOR2_TO_CLAY_VECTOR2(input.pointer_position),
-        KeyState_IsDown(input.clickkey_state)
+        RAYLIB_VECTOR2_TO_CLAY_VECTOR2(justclay_input.pointer_position),
+        KeyState_IsDown(justclay_input.clickkey_state)
     );
     if (JUSTCLAY_CURRENT_INPUT_KIND == JUSTCLAY_INPUT_KIND_KEY) {
-        if (input.nextkey_state == KEY_STATE_RELEASED || IsKeyReleased(KEY_DOWN)) {
-            JUST_LOG_ERROR("hover next\n");
+        if (justclay_input.nextkey_state == KEY_STATE_RELEASED) {
             hover_next_element_by_order();
         }
-        else if (input.prevkey_state == KEY_STATE_RELEASED || IsKeyReleased(KEY_UP)) {
-            JUST_LOG_ERROR("hover prev\n");
+        else if (justclay_input.prevkey_state == KEY_STATE_RELEASED) {
             hover_previous_element_by_order();
         }
         else {
             repeat_hover();
         }
 
-        if (input.clickkey_state == KEY_STATE_PRESSED || IsKeyPressed(KEY_ENTER)) {
-            JUST_LOG_ERROR("press\n");
+        if (justclay_input.clickkey_state == KEY_STATE_PRESSED) {
             press_hovered_element();
         }
-        else if (input.clickkey_state == KEY_STATE_RELEASED || IsKeyReleased(KEY_ENTER)) {
-            JUST_LOG_ERROR("release\n");
+        else if (justclay_input.clickkey_state == KEY_STATE_RELEASED) {
             release_hovered_element();
         }
     }

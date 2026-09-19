@@ -175,6 +175,11 @@ void initialize_justclay(FontList* font_list);
 
 // -- SYSTEM --
 
+#define DEFAULT_MOUSE_CLICKBUTTON   MOUSE_BUTTON_LEFT
+#define DEFAULT_KEYBOARD_CLICKKEY   KEY_ENTER
+#define DEFAULT_KEYBOARD_NEXTKEY    KEY_DOWN
+#define DEFAULT_KEYBOARD_PREVKEY    KEY_UP
+
 typedef struct {
     JustClay_InputKind input_kind;
     Vector2 pointer_position;
@@ -185,8 +190,21 @@ typedef struct {
 
 void SYSTEM_PRE_PREPARE_reinit_justclay_if_necessary();
 
+void SYSTEM_PRE_PREPARE_set_justclay_input(
+    JustInput* RES_input,
+    JustClayInput* set_justclay_input,
+    uint32 mouse_button,
+    uint32 clickkey,
+    uint32 nextkey,
+    uint32 prevkey
+);
+void SYSTEM_PRE_PREPARE_set_justclay_input_default(
+    JustInput* RES_input,
+    JustClayInput* set_justclay_input
+);
+
 void SYSTEM_PRE_PREPARE_justclay_set_state(
-    JustClayInput input
+    JustClayInput justclay_input
 );
 
 void SYSTEM_POST_PREPARE_justclay_update_scroll_containers(
