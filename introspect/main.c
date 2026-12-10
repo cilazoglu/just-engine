@@ -172,6 +172,8 @@ typedef struct {
     usize count;
     usize capacity;
     FieldInfoExt* fields;
+    bool computed;
+    MemoryLayout layout;
 } StructInfo;
 
 typedef struct {
@@ -195,6 +197,16 @@ typedef struct {
 
 IntrospectedStructs INTROSPECTED_STRUCTS = {0};
 IntrospectedEnums INTROSPECTED_ENUMS = {0};
+
+bool get_struct_by_type(String type_name, StructInfo* set_struct) {
+    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+        if (ss_equals(INTROSPECTED_STRUCTS.structs[i].type_name, type_name)) {
+            *set_struct = &INTROSPECTED_STRUCTS.structs[i];
+            return true;
+        }
+    }
+    return false;
+}
 
 bool already_introspected(String type_name) {
     for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
@@ -319,6 +331,142 @@ char* type_to_type_str(Type type) {
     return "";
 }
 
+// def compute_union_layout(fields):
+//     max_size = 0
+//     max_alignment = 1
+
+//     for field in fields:
+//         # 1. All fields in a union start at byte 0
+//         field.offset = 0
+
+//         # 2. Track the largest member size (accounting for arrays)
+//         field_total_size = field.size * field.array_count
+//         if field_total_size > max_size:
+//             max_size = field_total_size
+
+//         # 3. Track the strictest alignment requirement
+//         if field.alignment > max_alignment:
+//             max_alignment = field.alignment
+
+//     # 4. Pad the largest size up to a multiple of max_alignment
+//     total_size = align_up(max_size, max_alignment)
+//     return total_size, max_alignment
+
+MemoryLayout get_union_layout(UnionInfo* union_info) {
+    ASSERT(struct_info->type == TYPE_union);
+
+    usize max_size = 0;
+    usize max_alignment = 1;
+
+    for (usize i = 0; i < union_info->count; i++) {
+        FieldInfo* field_info = &union_info->variants[i];
+        field_info->layout = get_field_layout(field_info);
+
+        field_info->offset = 0;
+
+        usize field_total_size = field_info->layout.size * field_info->array_count;
+        max_size = MAX(field_total_size, max_size);
+
+        max_alignment = MAX(field_info->layout.alignment, max_alignment);
+    }
+
+    usize total_size = addr_align_up(max_size, max_alignment);
+    union_info->self_info.layout = (MemoryLayout) { .size = total_size, .alignment = max_alignment };
+}
+
+void computefill_struct_layout(StructInfo* struct_info);
+
+MemoryLayout get_struct_layout(FieldInfo* field_info) {
+    ASSERT(struct_info->type == TYPE_struct);
+
+    StructInfo* referenced_struct = NULL;
+    bool found = get_struct_by_type(field_info->type_name, referenced_struct);
+
+    if (!found) {
+        PANIC("Struct definition not found: %s\n", field_info->type_name);
+    }
+    if (!referenced_struct->computed) {
+        computefill_struct_layout(referenced_struct);
+    }
+
+    return referenced_struct->layout;
+}
+
+MemoryLayout get_field_layout(FieldInfo* field_info) {
+    FieldInfo* field_info = field->field_info;
+
+    if (field_info->is_ptr) {
+        return layoutof(char*);
+    }
+    
+    MemoryLayout layout;
+    switch (field_info->type) {
+    // case TYPE_void:
+    case TYPE_char:
+    case TYPE_byte:
+        layout = layoutof(char);
+    case TYPE_bool: // just to be safe
+        layout = layoutof(bool);
+    case TYPE_int8:
+    case TYPE_uint8:
+        layout = layoutof(int8);
+    case TYPE_int16:
+    case TYPE_uint16:
+        layout = layoutof(int16);
+    case TYPE_int32:
+    case TYPE_uint32:
+    case TYPE_float32:
+        layout = layoutof(int32);
+    case TYPE_int64:
+    case TYPE_uint64:
+    case TYPE_usize:
+    case TYPE_float64:
+        layout = layoutof(int64);
+    case TYPE_struct:
+        layout = get_struct_layout(field_info);
+    case TYPE_union:
+        layout = get_union_layout(field_info);
+    case TYPE_void: // should be pointer
+        PANIC("Unknown Type\n");
+    }
+
+    if (field_info->is_array){
+        layout.size *= field_info.count;
+    }
+
+    return layout;
+}
+
+void computefill_struct_layout(StructInfo* struct_info) {
+    usize current_offset = 0;
+    usize max_alignment = 1;
+
+    for (usize i = 0; i < struct_info->count; i++) {
+        FieldInfo* field_info = &struct_info->fields[i];
+        field_info->layout = get_field_layout(field_info);
+
+        current_offset = addr_align_up(current_offset, field_info->layout.alignment);
+        field_info->offset = current_offset;
+
+        current_offset += field_info->layout.size * field_info->array_count;
+
+        max_alignment = MAX(field_info->layout.alignment, max_alignment);
+    }
+
+    usize total_size = addr_align_up(current_offset, max_alignment);
+    struct_info->layout = (MemoryLayout) { .size = total_size, .alignment = max_alignment };
+    struct_info->computed = true;
+}
+
+void compute_struct_layouts() {
+    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+        StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+        if (!struct_info->computed) {
+            computefill_struct_layout(struct_info);
+        }
+    }
+}
+
 void write_union_introspect(StringBuilder* GEN, StructInfo* struct_info, UnionInfo* union_info, usize union_index) {
     // TODO
 }
@@ -432,6 +580,28 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
 
         string_builder_append_cstr(GEN, "\t},\n");
     }
+    string_builder_append_cstr(GEN, "};\n\n");
+}
+
+/*
+StructTypeInfo StructTypeInfo__TYPE = {
+    .typename = "TYPE",
+    .struct_size = // TODO
+    .field_count = ARRAY_LENGTH(TYPE__fields),
+    .fields = TYPE__fields,
+};
+
+char* typename;
+usize struct_size;
+usize field_count;
+FieldInfo* fields;
+*/
+void write_introspect_struct_type_info(StringBuilder* GEN, StructInfo* struct_info) {
+    string_builder_append_format(GEN, "StructTypeInfo StructTypeInfo__%s[] = {\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "\t.typename = \"%s\"\n", struct_info->type_name.cstr);
+    // string_builder_append_format(GEN, "\t.struct_size = \"%s\"\n", );
+    string_builder_append_format(GEN, "\t.field_count = ARRAY_LENGTH(%s__fields)\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "\t.fields = %s__fields\n", struct_info->type_name.cstr);
     string_builder_append_cstr(GEN, "};\n\n");
 }
 
@@ -1168,60 +1338,92 @@ StructInfo parse_struct_2(StringTokensIter* tokens_iter, StringTokenOut token) {
     return struct_info;
 }
 
-typedef enum {
-    EnumMemberParse_Begin,
-    EnumMemberParse_AfterName,
-    EnumMemberParse_AfterEquals,
-    EnumMemberParse_AfterValue,
-    EnumMemberParse_End,
-} EnumMemberParseState;
+// typedef enum {
+//     EnumMemberParse_Begin,
+//     EnumMemberParse_AfterName,
+//     EnumMemberParse_AfterEquals,
+//     EnumMemberParse_AfterValue,
+//     EnumMemberParse_End,
+// } EnumMemberParseState;
 
 EnumMemberInfo parse_enum_member(StringTokensIter* tokens_iter, StringTokenOut token) {
     EnumMemberInfo enum_member_info = {0};
 
-    EnumMemberParseState state = EnumMemberParse_Begin;
+    // EnumMemberParseState state = EnumMemberParse_Begin;
 
     enum_member_info.name = cstr_nclone(token.token.str, token.token.count);
-    state = EnumMemberParse_AfterName;
+    // state = EnumMemberParse_AfterName;
 
     while(next_token(tokens_iter, &token)) {
-        switch (state) {
-        case EnumMemberParse_AfterName:
-            switch (token.id) {
-            // case Token_cr_paren_close: // TODO: handle last member no comma at the end 
-            case Token_comma:
-                enum_member_info.value = NULL;
-                enum_member_info.iota = true;
-                goto ENUM_MEMBER_PARSE_END;
-            case Token_equals:
-                state = EnumMemberParse_AfterEquals;
-                break;
-            }
+        switch (token.id) {
+        // case Token_cr_paren_close: // TODO: handle last member no comma at the end 
+        case Token_comma:
+            enum_member_info.value = NULL;
+            enum_member_info.iota = true;
+            goto ENUM_MEMBER_PARSE_END;
+        case Token_introspect_extension_defines_invalid:
+            enum_member_info.defines_invalid = true;
+            expect_token(tokens_iter, Token_paren_open);
+            expect_token(tokens_iter, Token_paren_close);
             break;
-        case EnumMemberParse_AfterEquals:
-            if (token.free_word) {
-                enum_member_info.value = cstr_nclone(token.token.str, token.token.count);
+        case Token_equals:
+            // TODO: handle last member no comma at the end 
+            StringViewPair svp = string_view_split_on_first(tokens_iter->cursor, ',');
+            tokens_iter->cursor = svp.second;
+            StringView enum_value = string_view_trimmed(svp.first);
+            if (enum_value.count != 0) {
+                enum_member_info.value = string_from_view(enum_value).cstr;
                 enum_member_info.iota = false;
-                state = EnumMemberParse_AfterValue;
-            }
-            else {
-                PANIC("Enum parse error.\n");
-            }
-            break;
-        case EnumMemberParse_AfterValue:
-            switch (token.id) {
-            case Token_comma:
-                goto ENUM_MEMBER_PARSE_END;
-            case Token_introspect_extension_defines_invalid:
-                enum_member_info.defines_invalid = true;
-                expect_token(tokens_iter, Token_paren_open);
-                expect_token(tokens_iter, Token_paren_close);
-                break;
+                expect_token(tokens_iter, Token_comma);
             }
             break;
         default:
             PANIC("Enum parse error.\n");
         }
+
+        // switch (state) {
+        // case EnumMemberParse_AfterName:
+        //     switch (token.id) {
+        //     // case Token_cr_paren_close: // TODO: handle last member no comma at the end 
+        //     case Token_comma:
+        //         enum_member_info.value = NULL;
+        //         enum_member_info.iota = true;
+        //         goto ENUM_MEMBER_PARSE_END;
+        //     case Token_equals:
+        //         StringViewPair svp = string_view_split_on_first(tokens_iter->cursor, ',');
+        //         StringView enum_value = string_view_trimmed(svp.first);
+        //         if (enum_value.count != 0) {
+        //             enum_member_info.value = string_from_view(enum_value).cstr;
+        //             enum_member_info.iota = false;
+        //         }
+        //         tokens_iter->cursor = svp.second;
+        //         break;
+        //     }
+        //     break;
+        // case EnumMemberParse_AfterEquals:
+        //     if (token.free_word) {
+        //         enum_member_info.value = cstr_nclone(token.token.str, token.token.count);
+        //         enum_member_info.iota = false;
+        //         state = EnumMemberParse_AfterValue;
+        //     }
+        //     else {
+        //         PANIC("Enum parse error.\n");
+        //     }
+        //     break;
+        // case EnumMemberParse_AfterValue:
+        //     switch (token.id) {
+        //     case Token_comma:
+        //         goto ENUM_MEMBER_PARSE_END;
+        //     case Token_introspect_extension_defines_invalid:
+        //         enum_member_info.defines_invalid = true;
+        //         expect_token(tokens_iter, Token_paren_open);
+        //         expect_token(tokens_iter, Token_paren_close);
+        //         break;
+        //     }
+        //     break;
+        // default:
+        //     PANIC("Enum parse error.\n");
+        // }
     };
 
     ENUM_MEMBER_PARSE_END:

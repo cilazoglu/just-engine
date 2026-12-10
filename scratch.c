@@ -234,7 +234,20 @@ void si(int a) {
     printf("si\n");
 }
 
+typedef struct {
+    int a;
+    float b;
+} Type1;
+
+typedef struct {
+    int a;
+    float b;
+} Type1;
+
 int main() {
+
+    printf("%d - %d\n", sizeof(Type1), sizeof(Type1));
+    return 0;
 
     int a[] = {
         __builtin_types_compatible_p(__typeof__(&(sv)), SystemFn_Void),
