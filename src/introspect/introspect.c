@@ -189,7 +189,7 @@ void struct__print(void* var, FieldInfo* fields, uint32 field_count) {
     printf("{ ");
     for (uint32 i = 0; i < field_count; i++) {
         FieldInfo field = fields[i];
-        printf(field.name);
+        printf(field.fieldname);
         printf(": ");
         introspect_field_print(field, var);
         if (i != field_count-1) {
@@ -205,7 +205,7 @@ void struct__pretty_print(void* var, FieldInfo* fields, uint32 field_count, uint
         print_indent(indent+1, indent_token);
         // TODO: think better way
         if (!field.is_discriminated_union) {
-            printf(field.name);
+            printf(field.fieldname);
             printf(": ");
         }
         introspect_field_pretty_print(field, var, indent+1, indent_token);
@@ -268,26 +268,26 @@ void struct_dynarray__pretty_print(void* arr, usize count, uint32 struct_size, F
 
 void union__print(void* struct_var, void* var, FieldInfo self, uint32 variant_index, FieldInfo* variants, uint32 variant_count) {
     FieldInfo variant = variants[variant_index];
-    variant.ptr = self.ptr;
+    variant.offset = self.offset;
     if (self.is_discriminated_union) {
         if (self.is_named_union) {
             printf(self.union_name);
             printf(".");
         }
-        printf(variant.name);
+        printf(variant.fieldname);
         printf(": ");
     }
     introspect_field_print(variant, struct_var);
 }
 void union__pretty_print(void* struct_var, void* var, FieldInfo self, uint32 variant_index, FieldInfo* variants, uint32 variant_count, uint32 indent, IndentToken indent_token) {
     FieldInfo variant = variants[variant_index];
-    variant.ptr = self.ptr;
+    variant.offset = self.offset;
     if (self.is_discriminated_union) {
         if (self.is_named_union) {
             printf(self.union_name);
             printf(".");
         }
-        printf(variant.name);
+        printf(variant.fieldname);
         printf(": ");
     }
     introspect_field_pretty_print(variant, struct_var, indent, indent_token);
@@ -346,20 +346,20 @@ void union_dynarray__pretty_print(void* struct_var, void* arr, usize count, uint
 
 #define field_print(TYPE, field) \
     do { \
-        void* field_ptr = (void*)(((usize)var) + ((usize)(field).ptr)); \
+        void* field_ptr = (void*)(((usize)var) + (field).offset); \
         if ((field).is_dynarray) { \
             TYPE** items_ptr = field_ptr; \
-            usize* count = (void*)(((usize)var) + ((usize)(field).count_ptr)); \
+            usize* count = (void*)(((usize)var) + (field).count_field_offset); \
             TYPE##_dynarray__print(*items_ptr, *count); \
         } \
         else if ((field).is_array) { \
             if ((field).is_ptr) { \
                 void** var_ptr = field_ptr; \
-                ptr_array__print(var_ptr, (field).count); \
+                ptr_array__print(var_ptr, (field).array_count); \
             } \
             else { \
                 TYPE* var_ptr = field_ptr; \
-                TYPE##_array__print(var_ptr, (field).count); \
+                TYPE##_array__print(var_ptr, (field).array_count); \
             } \
         } \
         else if ((field).is_ptr) { \
@@ -374,20 +374,20 @@ void union_dynarray__pretty_print(void* struct_var, void* arr, usize count, uint
 
 #define field_pretty_print(TYPE, field, ...) \
     do { \
-        void* field_ptr = (void*)(((usize)var) + ((usize)(field).ptr)); \
+        void* field_ptr = (void*)(((usize)var) + (field).offset); \
         if ((field).is_dynarray) { \
             TYPE** items_ptr = field_ptr; \
-            usize* count = (void*)(((usize)var) + ((usize)(field).count_ptr)); \
+            usize* count = (void*)(((usize)var) + (field).count_field_offset); \
             TYPE##_dynarray__pretty_print(*items_ptr, *count, __VA_ARGS__); \
         } \
         else if ((field).is_array) { \
             if ((field).is_ptr) { \
                 void** var_ptr = field_ptr; \
-                ptr_array__pretty_print(var_ptr, (field).count, __VA_ARGS__); \
+                ptr_array__pretty_print(var_ptr, (field).array_count, __VA_ARGS__); \
             } \
             else { \
                 TYPE* var_ptr = field_ptr; \
-                TYPE##_array__pretty_print(var_ptr, (field).count, __VA_ARGS__); \
+                TYPE##_array__pretty_print(var_ptr, (field).array_count, __VA_ARGS__); \
             } \
         } \
         else if ((field).is_ptr) { \
@@ -406,13 +406,13 @@ void introspect_field_print(FieldInfo field, void* var) {
         if (!field.is_ptr) {
             PANIC("TYPE_void has to be a pointer, void field is not allowed.\n");
         }
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
         void** var_ptr = field_ptr;
         ptr__print(*var_ptr);
         break;
     }
     case TYPE_char: {
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
 
         if (field.is_cstr) {
             char** cstr_ptr = field_ptr;
@@ -420,22 +420,22 @@ void introspect_field_print(FieldInfo field, void* var) {
         }
         else if (field.is_string) {
             char** str_ptr = field_ptr;
-            usize* count = (void*)(((usize)var) + ((usize)field.count_ptr));
+            usize* count = (void*)(((usize)var) + field.count_field_offset);
             char_string__print(*str_ptr, *count);
         }
         else if (field.is_dynarray) {
             char** items_ptr = field_ptr;
-            usize* count = (void*)(((usize)var) + ((usize)field.count_ptr));
+            usize* count = (void*)(((usize)var) + field.count_field_offset);
             char_dynarray__print(*items_ptr, *count);
         }
         else if (field.is_array) {
             if (field.is_ptr) {
                 void** var_ptr = field_ptr;
-                ptr_array__print(var_ptr, field.count);
+                ptr_array__print(var_ptr, field.array_count);
             }
             else {
                 char* var_ptr = field_ptr;
-                char_array__print(var_ptr, field.count);
+                char_array__print(var_ptr, field.array_count);
             }
         }
         else if (field.is_ptr) {
@@ -479,7 +479,7 @@ void introspect_field_print(FieldInfo field, void* var) {
         field_print(int64, field);
         break;
     case TYPE_usize:
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
         usize* p = field_ptr;
         field_print(usize, field);
         break;
@@ -490,19 +490,19 @@ void introspect_field_print(FieldInfo field, void* var) {
         field_print(float64, field);
         break;
     case TYPE_struct: {
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
         if ((field).is_dynarray) {
             void** items_ptr = field_ptr;
-            usize* count = (void*)(((usize)var) + ((usize)(field).count_ptr));
-            struct_dynarray__print(*items_ptr, *count, field.struct_size, field.fields, field.field_count);
+            usize* count = (void*)(((usize)var) + field.count_field_offset);
+            struct_dynarray__print(*items_ptr, *count, field.layout.size, field.fields, field.field_count);
         }
         else if ((field).is_array) {
             if (field.is_ptr) {
                 void** items_ptr = field_ptr;
-                ptr_array__print(items_ptr, field.count);
+                ptr_array__print(items_ptr, field.array_count);
             }
             else {
-                struct_array__print(field_ptr, field.count, field.struct_size, field.fields, field.field_count);
+                struct_array__print(field_ptr, field.array_count, field.layout.size, field.fields, field.field_count);
             }
         }
         else if ((field).is_ptr) {
@@ -515,26 +515,26 @@ void introspect_field_print(FieldInfo field, void* var) {
         break;
     }
     case TYPE_union: {
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
         uint32 variant_index = field.union_header_variant;
         if (field.is_discriminated_union) {
-            uint32* discriminant_value = (void*)(((usize)var) + ((usize)(field).discriminant_ptr));
+            uint32* discriminant_value = (void*)(((usize)var) + field.discriminant_field_offset);
             variant_index = *discriminant_value;
         }
         variant_index = MIN(variant_index, field.variant_count-1);
 
         if ((field).is_dynarray) {
             void** items_ptr = field_ptr;
-            usize* count = (void*)(((usize)var) + ((usize)(field).count_ptr));
-            union_dynarray__print(var, *items_ptr, *count, field.union_size, field, variant_index, field.variants, field.variant_count);
+            usize* count = (void*)(((usize)var) + field.count_field_offset);
+            union_dynarray__print(var, *items_ptr, *count, field.layout.size, field, variant_index, field.variants, field.variant_count);
         }
         else if ((field).is_array) {
             if (field.is_ptr) {
                 void** items_ptr = field_ptr;
-                ptr_array__print(items_ptr, field.count);
+                ptr_array__print(items_ptr, field.array_count);
             }
             else {
-                union_array__print(var, field_ptr, field.count, field.union_size, field, variant_index, field.variants, field.variant_count);
+                union_array__print(var, field_ptr, field.array_count, field.layout.size, field, variant_index, field.variants, field.variant_count);
             }
         }
         else if ((field).is_ptr) {
@@ -555,29 +555,29 @@ void introspect_field_print(FieldInfo field, void* var) {
 void introspect_field_pretty_print(FieldInfo field, void* var, uint32 indent, IndentToken indent_token) {
     switch (field.type) {
     case TYPE_char: {
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
         if (field.is_cstr) {
             char** cstr_ptr = field_ptr;
             char_cstr__print(*cstr_ptr);
         }
         else if (field.is_string) {
             char** str_ptr = field_ptr;
-            usize* count = (void*)(((usize)var) + ((usize)field.count_ptr));
+            usize* count = (void*)(((usize)var) + field.count_field_offset);
             char_string__print(*str_ptr, *count);
         }
         else if (field.is_dynarray) {
             char** items_ptr = field_ptr;
-            usize* count = (void*)(((usize)var) + ((usize)field.count_ptr));
+            usize* count = (void*)(((usize)var) + field.count_field_offset);
             char_dynarray__pretty_print(*items_ptr, *count, indent, indent_token);
         }
         else if (field.is_array) {
             if (field.is_ptr) {
                 void** var_ptr = field_ptr;
-                ptr_array__pretty_print(var_ptr, field.count, indent, indent_token);
+                ptr_array__pretty_print(var_ptr, field.array_count, indent, indent_token);
             }
             else {
                 char* var_ptr = field_ptr;
-                char_array__pretty_print(var_ptr, field.count, indent, indent_token);
+                char_array__pretty_print(var_ptr, field.array_count, indent, indent_token);
             }
         }
         else if (field.is_ptr) {
@@ -621,7 +621,7 @@ void introspect_field_pretty_print(FieldInfo field, void* var, uint32 indent, In
         field_pretty_print(int64, field, indent, indent_token);
         break;
     case TYPE_usize:
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
         usize* p = field_ptr;
         field_pretty_print(usize, field, indent, indent_token);
         break;
@@ -632,19 +632,19 @@ void introspect_field_pretty_print(FieldInfo field, void* var, uint32 indent, In
         field_pretty_print(float64, field, indent, indent_token);
         break;
     case TYPE_struct: {
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
         if ((field).is_dynarray) {
             void** items_ptr = field_ptr;
-            usize* count = (void*)(((usize)var) + ((usize)(field).count_ptr));
-            struct_dynarray__pretty_print(*items_ptr, *count, field.struct_size, field.fields, field.field_count, indent, indent_token);
+            usize* count = (void*)(((usize)var) + field.count_field_offset);
+            struct_dynarray__pretty_print(*items_ptr, *count, field.layout.size, field.fields, field.field_count, indent, indent_token);
         }
         else if ((field).is_array) {
             if (field.is_ptr) {
                 void** items_ptr = field_ptr;
-                ptr_array__pretty_print(items_ptr, field.count, indent, indent_token);
+                ptr_array__pretty_print(items_ptr, field.array_count, indent, indent_token);
             }
             else {
-                struct_array__pretty_print(field_ptr, field.count, field.struct_size, field.fields, field.field_count, indent, indent_token);
+                struct_array__pretty_print(field_ptr, field.array_count, field.layout.size, field.fields, field.field_count, indent, indent_token);
             }
         }
         else if ((field).is_ptr) {
@@ -657,26 +657,26 @@ void introspect_field_pretty_print(FieldInfo field, void* var, uint32 indent, In
         break;
     }
     case TYPE_union: {
-        void* field_ptr = (void*)(((usize)var) + ((usize)field.ptr));
+        void* field_ptr = (void*)(((usize)var) + field.offset);
         uint32 variant_index = field.union_header_variant;
         if (field.is_discriminated_union) {
-            uint32* discriminant_value = (void*)(((usize)var) + ((usize)(field).discriminant_ptr));
+            uint32* discriminant_value = (void*)(((usize)var) + field.discriminant_field_offset);
             variant_index = *discriminant_value;
         }
         variant_index = MIN(variant_index, field.variant_count-1);
 
         if ((field).is_dynarray) {
             void** items_ptr = field_ptr;
-            usize* count = (void*)(((usize)var) + ((usize)(field).count_ptr));
-            union_dynarray__pretty_print(var, *items_ptr, *count, field.union_size, field, variant_index, field.variants, field.variant_count, indent, indent_token);
+            usize* count = (void*)(((usize)var) + field.count_field_offset);
+            union_dynarray__pretty_print(var, *items_ptr, *count, field.layout.size, field, variant_index, field.variants, field.variant_count, indent, indent_token);
         }
         else if ((field).is_array) {
             if (field.is_ptr) {
                 void** items_ptr = field_ptr;
-                ptr_array__pretty_print(items_ptr, field.count, indent, indent_token);
+                ptr_array__pretty_print(items_ptr, field.array_count, indent, indent_token);
             }
             else {
-                union_array__pretty_print(var, field_ptr, field.count, field.union_size, field, variant_index, field.variants, field.variant_count, indent, indent_token);
+                union_array__pretty_print(var, field_ptr, field.array_count, field.layout.size, field, variant_index, field.variants, field.variant_count, indent, indent_token);
             }
         }
         else if ((field).is_ptr) {

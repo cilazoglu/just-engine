@@ -199,6 +199,80 @@ static inline usize filled_length(FillBuffer* buffer) {
 
 #endif // __HEADER_CORE
 
+#define __HEADER_MEMORY_MEMORY
+#ifdef __HEADER_MEMORY_MEMORY
+
+static inline Buffer* malloc_buffer(usize size) {
+    Buffer* buffer = std_malloc(sizeof(Buffer) + size); // Buffer + [bytes]
+    buffer->length = size;
+    buffer->bytes = (byte*) (buffer + 1);
+    return buffer;
+}
+
+static inline FillBuffer* malloc_fillbuffer(usize size) {
+    FillBuffer* fillbuffer = std_malloc(sizeof(FillBuffer) + size); // FillBuffer + [bytes]
+    fillbuffer->length = size;
+    fillbuffer->bytes = (byte*) (fillbuffer + 1);
+    fillbuffer->cursor = fillbuffer->bytes;
+    return fillbuffer;
+}
+
+// -- Allocation --
+typedef struct {
+    usize size;
+    usize alignment;
+} MemoryLayout;
+
+#define layoutof(TYPE) ((MemoryLayout) { .size = sizeof(TYPE), .alignment = _Alignof(TYPE) })
+#define array_layoutof(TYPE, count) ((MemoryLayout) { .size = count * sizeof(TYPE), .alignment = _Alignof(TYPE) })
+
+usize addr_align_up(usize addr, usize align);
+void* ptr_align_up(void* ptr, usize align);
+
+#define BUMP_ALLOCATOR_DEFAULT_SIZE (10 * 1024)
+
+typedef struct {
+    byte* base;
+    byte* cursor;
+    usize total_size;
+} BumpAllocator;
+
+typedef BumpAllocator TemporaryStorage;
+
+BumpAllocator make_bump_allocator_with_size(usize size);
+BumpAllocator make_bump_allocator();
+void free_bump_allocator(BumpAllocator* bump_allocator);
+void reset_bump_allocator(BumpAllocator* bump_allocator);
+void* bump_alloc(BumpAllocator* bump_allocator, usize size);
+void* bump_alloc_aligned(BumpAllocator* bump_allocator, MemoryLayout layout);
+
+#define ARENA_ALLOCATOR_DEFAULT_REGION_SIZE (10 * 1024)
+
+typedef struct ArenaRegion {
+    struct ArenaRegion* next_region;
+    usize total_size;
+    usize free_size;
+    byte* cursor;
+    byte base[];
+} ArenaRegion;
+
+typedef struct {
+    usize region_size;
+    ArenaRegion* head_region;
+} ArenaAllocator;
+
+ArenaAllocator make_arena_allocator_with_region_size(usize region_size);
+ArenaAllocator make_arena_allocator();
+void free_arena_allocator(ArenaAllocator* arena_allocator);
+void reset_arena_allocator(ArenaAllocator* arena_allocator);
+void* arena_alloc(ArenaAllocator* arena_allocator, usize size);
+void* arena_alloc_aligned(ArenaAllocator* arena_allocator, MemoryLayout layout);
+
+// TODO: StackAllocator:        BumpAllocator which can free the latest allocation, keeps track of the stack of allocations
+// TODO: StackArenaAllocator:   Arena version of StackAllocator
+
+#endif // __HEADER_MEMORY_MEMORY
+
 #define __HEADER_INTROSPECT_INTROSPECT
 #ifdef __HEADER_INTROSPECT_INTROSPECT
 
@@ -208,10 +282,10 @@ static inline usize filled_length(FillBuffer* buffer) {
     #define alias(alias_type) _alias__just_to_make_sure_no_token_overlap__(alias_type)
     #define enum(...) _alias__just_to_make_sure_no_token_overlap__(uint32)
     #define union_header(...) _union_header__just_to_make_sure_no_token_overlap__(__VA_ARGS__)
-    #define mode_discriminated_union(discriminant_field) _mode_discriminated_union__just_to_make_sure_no_token_overlap__(discriminant_field)
+    #define mode_discriminated_union(discriminant_field_uint32) _mode_discriminated_union__just_to_make_sure_no_token_overlap__(discriminant_field_uint32)
     #define mode_cstr(...) _mode_cstr__just_to_make_sure_no_token_overlap__(__VA_ARGS__)
-    #define mode_dynarray(count_field) _mode_dynarray__just_to_make_sure_no_token_overlap__(count_field)
-    #define mode_string(count_field) _mode_string__just_to_make_sure_no_token_overlap__(count_field)
+    #define mode_dynarray(count_field_usize) _mode_dynarray__just_to_make_sure_no_token_overlap__(count_field_usize)
+    #define mode_string(count_field_usize) _mode_string__just_to_make_sure_no_token_overlap__(count_field_usize)
     #define mode_function_ptr(...) _mode_function_ptr__just_to_make_sure_no_token_overlap__(__VA_ARGS__)
     #define defines_invalid(...) _defines_invalid__just_to_make_sure_no_token_overlap__(__VA_ARGS__)
 #else
@@ -220,10 +294,10 @@ static inline usize filled_length(FillBuffer* buffer) {
     #define alias(alias_type) 
     #define enum(...) 
     #define union_header(...) 
-    #define mode_discriminated_union(discriminant_field) 
+    #define mode_discriminated_union(discriminant_field_uint32) 
     #define mode_cstr(...) 
-    #define mode_dynarray(count_field) 
-    #define mode_string(count_field) 
+    #define mode_dynarray(count_field_usize) 
+    #define mode_string(count_field_usize) 
     #define mode_function_ptr(...) 
     #define defines_invalid(...) 
 
@@ -231,10 +305,10 @@ static inline usize filled_length(FillBuffer* buffer) {
     #define _introspect_with__just_to_make_sure_no_token_overlap__(...) 
     #define _alias__just_to_make_sure_no_token_overlap__(alias_type) 
     #define _union_header__just_to_make_sure_no_token_overlap__(...) 
-    #define _mode_discriminated_union__just_to_make_sure_no_token_overlap__(discriminant_field) 
+    #define _mode_discriminated_union__just_to_make_sure_no_token_overlap__(discriminant_field_uint32) 
     #define _mode_cstr__just_to_make_sure_no_token_overlap__(...) 
-    #define _mode_dynarray__just_to_make_sure_no_token_overlap__(count_field) 
-    #define _mode_string__just_to_make_sure_no_token_overlap__(count_field) 
+    #define _mode_dynarray__just_to_make_sure_no_token_overlap__(count_field_usize) 
+    #define _mode_string__just_to_make_sure_no_token_overlap__(count_field_usize) 
     #define _mode_function_ptr__just_to_make_sure_no_token_overlap__(...) 
     #define _defines_invalid__just_to_make_sure_no_token_overlap__(...) 
 #endif
@@ -249,6 +323,7 @@ static inline usize filled_length(FillBuffer* buffer) {
  * - handle type aliasing with `alias()`
  * - function pointer `function_ptr()`
  * - IMPORTANT: find a way to solve "include order" and "type not defined in introspect file" issues
+ * - IMPORTANT: support dynarray count/capacity other than usize
  */
 
 typedef enum {
@@ -273,25 +348,26 @@ typedef enum {
 
 typedef struct FieldInfo {
     Type type;
-    char* type_str;
-    char* name;
-    void* ptr;
+    char* typename; // char* type_str;
+    char* fieldname; // char* name;
+    MemoryLayout layout;
+    usize offset; // void* ptr;
     // --
     bool is_ptr;
     uint32 ptr_depth;
     // --
     bool is_array;
-    usize count; // total array length
-    usize array_dim;
-    usize array_dim_counts[10]; // max 10 dimensions
+    usize array_count; // total array length
+    usize array_dimentions;
+    usize array_each_dimention_count[10]; // max 10 dimensions
     // --
     bool is_cstr;
     // --
     bool is_dynarray;
     bool is_string;
-    void* count_ptr;
+    usize count_field_offset; // void* count_ptr;
     // --
-    usize struct_size;
+    // usize struct_size; // -> .layout.size
     uint32 field_count;
     struct FieldInfo* fields;
     // --
@@ -300,13 +376,56 @@ typedef struct FieldInfo {
     uint32 union_header_variant;
     // --
     bool is_discriminated_union;
-    void* discriminant_ptr;
+    usize discriminant_field_offset; // void* discriminant_ptr;
     // --
-    usize union_size;
+    // usize union_size; // -> .layout.size
     uint32 variant_count;
     struct FieldInfo* variants;
     // --
 } FieldInfo;
+
+typedef struct {
+    char* typename;
+    MemoryLayout layout;
+    usize field_count;
+    FieldInfo* fields;
+} StructTypeInfo;
+
+#define structtypeinfo(TYPE) StructTypeInfo__##TYPE
+
+#define new_just_print(TYPE, var) \
+    do { \
+        ASSERT(typeof_equals(var, TYPE)); \
+        StructTypeInfo __sti = structtypeinfo(TYPE); \
+        struct__print(var, __sti.fields, __sti.field_count); \
+    } while (0)
+
+#define new_just_pretty_print_with(TYPE, var, indent_token) \
+    do { \
+        ASSERT(typeof_equals(var, TYPE)); \
+        StructTypeInfo __sti = structtypeinfo(TYPE); \
+        struct__pretty_print(var, __sti.fields, __sti.field_count, 0, indent_token); \
+    } while (0)
+
+#define new_just_pretty_print(TYPE, var, indent_token) new_just_pretty_print_with(TYPE, var, DEFAULT_INDENT_TOKEN)
+
+#define new_just_array_print(TYPE, arr, count) \
+    do { \
+        ASSERT(typeof_equals(arr[0], TYPE)); \
+        StructTypeInfo __sti = structtypeinfo(TYPE); \
+        struct_array__print(arr, count, __sti.layout.size, __sti.fields, __sti.field_count); \
+    } while (0)
+
+#define new_just_array_pretty_print_with(TYPE, arr, count, indent_token) \
+    do { \
+        ASSERT(typeof_equals(arr[0], TYPE)); \
+        StructTypeInfo __sti = structtypeinfo(TYPE); \
+        struct_array__pretty_print(arr, count, __sti.layout.size, __sti.fields, __sti.field_count, 0, indent_token); \
+    } while (0)
+
+#define new_just_array_pretty_print(TYPE, arr, count) new_just_array_pretty_print_with(TYPE, arr, count, DEFAULT_INDENT_TOKEN)
+
+// -----
 
 typedef struct {
     char* name;
@@ -924,80 +1043,6 @@ typedef struct {
 } Transform2D;
 
 #endif // __HEADER_MATH_TRANSFORM
-
-#define __HEADER_MEMORY_MEMORY
-#ifdef __HEADER_MEMORY_MEMORY
-
-static inline Buffer* malloc_buffer(usize size) {
-    Buffer* buffer = std_malloc(sizeof(Buffer) + size); // Buffer + [bytes]
-    buffer->length = size;
-    buffer->bytes = (byte*) (buffer + 1);
-    return buffer;
-}
-
-static inline FillBuffer* malloc_fillbuffer(usize size) {
-    FillBuffer* fillbuffer = std_malloc(sizeof(FillBuffer) + size); // FillBuffer + [bytes]
-    fillbuffer->length = size;
-    fillbuffer->bytes = (byte*) (fillbuffer + 1);
-    fillbuffer->cursor = fillbuffer->bytes;
-    return fillbuffer;
-}
-
-// -- Allocation --
-typedef struct {
-    usize size;
-    usize alignment;
-} MemoryLayout;
-
-#define layoutof(TYPE) ((MemoryLayout) { .size = sizeof(TYPE), .alignment = _Alignof(TYPE) })
-#define array_layoutof(TYPE, count) ((MemoryLayout) { .size = count * sizeof(TYPE), .alignment = _Alignof(TYPE) })
-
-usize addr_align_up(usize addr, usize align);
-void* ptr_align_up(void* ptr, usize align);
-
-#define BUMP_ALLOCATOR_DEFAULT_SIZE (10 * 1024)
-
-typedef struct {
-    byte* base;
-    byte* cursor;
-    usize total_size;
-} BumpAllocator;
-
-typedef BumpAllocator TemporaryStorage;
-
-BumpAllocator make_bump_allocator_with_size(usize size);
-BumpAllocator make_bump_allocator();
-void free_bump_allocator(BumpAllocator* bump_allocator);
-void reset_bump_allocator(BumpAllocator* bump_allocator);
-void* bump_alloc(BumpAllocator* bump_allocator, usize size);
-void* bump_alloc_aligned(BumpAllocator* bump_allocator, MemoryLayout layout);
-
-#define ARENA_ALLOCATOR_DEFAULT_REGION_SIZE (10 * 1024)
-
-typedef struct ArenaRegion {
-    struct ArenaRegion* next_region;
-    usize total_size;
-    usize free_size;
-    byte* cursor;
-    byte base[];
-} ArenaRegion;
-
-typedef struct {
-    usize region_size;
-    ArenaRegion* head_region;
-} ArenaAllocator;
-
-ArenaAllocator make_arena_allocator_with_region_size(usize region_size);
-ArenaAllocator make_arena_allocator();
-void free_arena_allocator(ArenaAllocator* arena_allocator);
-void reset_arena_allocator(ArenaAllocator* arena_allocator);
-void* arena_alloc(ArenaAllocator* arena_allocator, usize size);
-void* arena_alloc_aligned(ArenaAllocator* arena_allocator, MemoryLayout layout);
-
-// TODO: StackAllocator:        BumpAllocator which can free the latest allocation, keeps track of the stack of allocations
-// TODO: StackArenaAllocator:   Arena version of StackAllocator
-
-#endif // __HEADER_MEMORY_MEMORY
 
 #define __HEADER_MEMORY_DYNARRAY
 #ifdef __HEADER_MEMORY_DYNARRAY

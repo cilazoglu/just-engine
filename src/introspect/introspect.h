@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core.h"
+#include "memory/memory.h"
 
 #ifdef PRE_INTROSPECT_PASS
     #define introspect _introspect__just_to_make_sure_no_token_overlap__
@@ -119,42 +120,37 @@ typedef struct {
 
 #define structtypeinfo(TYPE) StructTypeInfo__##TYPE
 
-#define just_print(TYPE, var) \
+#define new_just_print(TYPE, var) \
     do { \
         ASSERT(typeof_equals(var, TYPE)); \
         StructTypeInfo __sti = structtypeinfo(TYPE); \
         struct__print(var, __sti.fields, __sti.field_count); \
     } while (0)
 
-#define just_pretty_print_with(TYPE, var, indent_token) \
+#define new_just_pretty_print_with(TYPE, var, indent_token) \
     do { \
         ASSERT(typeof_equals(var, TYPE)); \
         StructTypeInfo __sti = structtypeinfo(TYPE); \
         struct__pretty_print(var, __sti.fields, __sti.field_count, 0, indent_token); \
     } while (0)
 
-#define just_pretty_print(TYPE, var, indent_token) just_pretty_print_with(TYPE, var, DEFAULT_INDENT_TOKEN)
+#define new_just_pretty_print(TYPE, var, indent_token) new_just_pretty_print_with(TYPE, var, DEFAULT_INDENT_TOKEN)
 
-#define just_array_print(TYPE, arr, count) \
+#define new_just_array_print(TYPE, arr, count) \
     do { \
         ASSERT(typeof_equals(arr[0], TYPE)); \
         StructTypeInfo __sti = structtypeinfo(TYPE); \
-        struct_array__print(arr, count, sizeof(TYPE), __sti.fields, __sti.field_count); \
+        struct_array__print(arr, count, __sti.layout.size, __sti.fields, __sti.field_count); \
     } while (0)
 
-#define just_array_pretty_print_with(TYPE, arr, count, indent_token) \
+#define new_just_array_pretty_print_with(TYPE, arr, count, indent_token) \
     do { \
         ASSERT(typeof_equals(arr[0], TYPE)); \
         StructTypeInfo __sti = structtypeinfo(TYPE); \
-        struct_array__pretty_print(arr, count, sizeof(TYPE), __sti.fields, __sti.field_count, 0, indent_token); \
+        struct_array__pretty_print(arr, count, __sti.layout.size, __sti.fields, __sti.field_count, 0, indent_token); \
     } while (0)
 
-#define just_array_pretty_print(TYPE, arr, count) just_array_pretty_print_with(TYPE, arr, count, DEFAULT_INDENT_TOKEN)
-
-String test_str = {0};
-typeof(test_str);
-just_print(String, test_str)
-just_array_print(String, test_str, count)
+#define new_just_array_pretty_print(TYPE, arr, count) new_just_array_pretty_print_with(TYPE, arr, count, DEFAULT_INDENT_TOKEN)
 
 // -----
 

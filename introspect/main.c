@@ -152,7 +152,8 @@ typedef struct {
 struct FieldInfoExt_s;
 
 typedef struct {
-    FieldInfo self_info;
+    // FieldInfo self_info;
+    char* type_str;
     usize count;
     usize capacity;
     struct FieldInfoExt_s* variants;
@@ -160,10 +161,8 @@ typedef struct {
 
 typedef struct FieldInfoExt_s {
     bool is_union;
-    union {
-        FieldInfo field_info;
-        UnionInfo union_info;
-    };
+    UnionInfo union_info;
+    FieldInfo field_info;
     FieldExtensions field_ext;
 } FieldInfoExt;
 
@@ -198,7 +197,7 @@ typedef struct {
 IntrospectedStructs INTROSPECTED_STRUCTS = {0};
 IntrospectedEnums INTROSPECTED_ENUMS = {0};
 
-bool get_struct_by_type(String type_name, StructInfo* set_struct) {
+bool get_struct_by_type(String type_name, StructInfo** set_struct) {
     for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
         if (ss_equals(INTROSPECTED_STRUCTS.structs[i].type_name, type_name)) {
             *set_struct = &INTROSPECTED_STRUCTS.structs[i];
@@ -232,7 +231,7 @@ Type type_of_field(FieldInfoExt* field) {
         return TYPE_union;
     }
 
-    char* type_name_cs = field->field_info.type_str;
+    char* type_name_cs = field->field_info.typename;
     if (field->field_ext.ext_alias) {
         type_name_cs = field->field_ext.type_alias;
     }
@@ -352,38 +351,48 @@ char* type_to_type_str(Type type) {
 //     total_size = align_up(max_size, max_alignment)
 //     return total_size, max_alignment
 
-MemoryLayout get_union_layout(UnionInfo* union_info) {
-    ASSERT(struct_info->type == TYPE_union);
+MemoryLayout get_field_layout(FieldInfoExt* field_info_ext);
+void computefill_struct_layout(StructInfo* struct_info);
+
+MemoryLayout get_union_layout(FieldInfoExt* field_info_ext) {
+    ASSERT(field_info_ext->is_union);
+    ASSERT(field_info_ext->field_info.type == TYPE_union);
+
+    UnionInfo* union_info = &field_info_ext->union_info;
 
     usize max_size = 0;
     usize max_alignment = 1;
 
     for (usize i = 0; i < union_info->count; i++) {
-        FieldInfo* field_info = &union_info->variants[i];
-        field_info->layout = get_field_layout(field_info);
+        FieldInfoExt* this_field_info_ext = &union_info->variants[i];
+        FieldInfo* field_info = &this_field_info_ext->field_info;
+
+        field_info->layout = get_field_layout(this_field_info_ext);
 
         field_info->offset = 0;
 
-        usize field_total_size = field_info->layout.size * field_info->array_count;
+        usize field_total_size = field_info->layout.size * (field_info->is_array ? field_info->array_count : 1);
         max_size = MAX(field_total_size, max_size);
 
         max_alignment = MAX(field_info->layout.alignment, max_alignment);
     }
 
     usize total_size = addr_align_up(max_size, max_alignment);
-    union_info->self_info.layout = (MemoryLayout) { .size = total_size, .alignment = max_alignment };
+    field_info_ext->field_info.layout = (MemoryLayout) { .size = total_size, .alignment = max_alignment };
+    return field_info_ext->field_info.layout;
 }
 
-void computefill_struct_layout(StructInfo* struct_info);
+MemoryLayout get_struct_layout(FieldInfoExt* field_info_ext) {
+    ASSERT(!field_info_ext->is_union);
+    ASSERT(field_info_ext->field_info.type == TYPE_struct);
 
-MemoryLayout get_struct_layout(FieldInfo* field_info) {
-    ASSERT(struct_info->type == TYPE_struct);
+    FieldInfo* field_info = &field_info_ext->field_info;
 
     StructInfo* referenced_struct = NULL;
-    bool found = get_struct_by_type(field_info->type_name, referenced_struct);
+    bool found = get_struct_by_type(string_from_cstr(field_info->typename), &referenced_struct);
 
     if (!found) {
-        PANIC("Struct definition not found: %s\n", field_info->type_name);
+        PANIC("Struct definition not found: %s\n", field_info->typename);
     }
     if (!referenced_struct->computed) {
         computefill_struct_layout(referenced_struct);
@@ -392,8 +401,8 @@ MemoryLayout get_struct_layout(FieldInfo* field_info) {
     return referenced_struct->layout;
 }
 
-MemoryLayout get_field_layout(FieldInfo* field_info) {
-    FieldInfo* field_info = field->field_info;
+MemoryLayout get_field_layout(FieldInfoExt* field_info_ext) {
+    FieldInfo* field_info = &field_info_ext->field_info;
 
     if (field_info->is_ptr) {
         return layoutof(char*);
@@ -405,33 +414,45 @@ MemoryLayout get_field_layout(FieldInfo* field_info) {
     case TYPE_char:
     case TYPE_byte:
         layout = layoutof(char);
+        break;
     case TYPE_bool: // just to be safe
         layout = layoutof(bool);
+        break;
     case TYPE_int8:
     case TYPE_uint8:
         layout = layoutof(int8);
+        break;
     case TYPE_int16:
     case TYPE_uint16:
         layout = layoutof(int16);
+        break;
     case TYPE_int32:
     case TYPE_uint32:
     case TYPE_float32:
         layout = layoutof(int32);
+        break;
     case TYPE_int64:
     case TYPE_uint64:
     case TYPE_usize:
     case TYPE_float64:
         layout = layoutof(int64);
+        break;
     case TYPE_struct:
-        layout = get_struct_layout(field_info);
+        layout = get_struct_layout(field_info_ext);
+        break;
     case TYPE_union:
-        layout = get_union_layout(field_info);
+        layout = get_union_layout(field_info_ext);
+        break;
     case TYPE_void: // should be pointer
-        PANIC("Unknown Type\n");
+        PANIC("Should be pointer cannot be TYPE_void without pointer: %s, %d\n", field_info->fieldname, field_info->type);
+        break;
+    default:
+        PANIC("Unknown Type for: %s\n", field_info->fieldname);
+        break;
     }
 
     if (field_info->is_array){
-        layout.size *= field_info.count;
+        layout.size *= field_info->array_count;
     }
 
     return layout;
@@ -442,13 +463,15 @@ void computefill_struct_layout(StructInfo* struct_info) {
     usize max_alignment = 1;
 
     for (usize i = 0; i < struct_info->count; i++) {
-        FieldInfo* field_info = &struct_info->fields[i];
-        field_info->layout = get_field_layout(field_info);
+        FieldInfoExt* field_info_ext = &struct_info->fields[i];
+        FieldInfo* field_info = &field_info_ext->field_info;
+
+        field_info->layout = get_field_layout(field_info_ext);
 
         current_offset = addr_align_up(current_offset, field_info->layout.alignment);
         field_info->offset = current_offset;
 
-        current_offset += field_info->layout.size * field_info->array_count;
+        current_offset += field_info->layout.size * (field_info->is_array ? field_info->array_count : 1);
 
         max_alignment = MAX(field_info->layout.alignment, max_alignment);
     }
@@ -458,11 +481,65 @@ void computefill_struct_layout(StructInfo* struct_info) {
     struct_info->computed = true;
 }
 
-void compute_struct_layouts() {
+void compute_field_type(FieldInfoExt* field) {
+    field->field_info.type = type_of_field(field);
+    if (field->is_union) {
+        for (usize v = 0; v < field->union_info.count; v++) {
+            FieldInfoExt* variant = &field->union_info.variants[v];
+            compute_field_type(variant);
+        }
+    }
+}
+
+void compute_structs() {
+    // compute type
+    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+        StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+        for (usize f = 0; f < struct_info->count; f++) {
+            FieldInfoExt* field = &struct_info->fields[f];
+            compute_field_type(field);
+
+            char* type_str = type_to_type_str(field->field_info.type);
+            JUST_LOG_INFO("%s.%s: %s\n", struct_info->type_name.cstr, field->field_info.fieldname, type_str);
+        }
+    }
+
+    // compute layout, offset
     for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
         StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
         if (!struct_info->computed) {
+            JUST_LOG_INFO("compute struct: %s\n", struct_info->type_name.cstr);
             computefill_struct_layout(struct_info);
+            JUST_LOG_INFO("layout: { %llu, %llu }\n", struct_info->layout.size, struct_info->layout.alignment);
+            for (usize f = 0; f < struct_info->count; f++) {
+                FieldInfoExt* field = &struct_info->fields[f];
+                JUST_LOG_INFO("(%s) .%s layout: { %llu, %llu }\n", field->field_info.typename, field->field_info.fieldname, field->field_info.layout.size, field->field_info.layout.alignment);
+            }
+        }
+    }
+
+    // set reference field offset
+    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+        StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+        for (usize f = 0; f < struct_info->count; f++) {
+            FieldInfoExt* field = &struct_info->fields[f];
+            char* find_field =
+                field->field_ext.ext_mode_dynarray ? field->field_ext.dynarray_count_field
+                : field->field_ext.ext_mode_string ? field->field_ext.string_count_field
+                : field->field_ext.ext_discriminated_union ? field->field_ext.discriminant_field
+                : NULL;
+            if (find_field != NULL) {
+                usize* set_ref_offset =
+                    field->field_ext.ext_mode_dynarray ? &field->field_info.count_field_offset
+                    : field->field_ext.ext_mode_string ? &field->field_info.count_field_offset
+                    : field->field_ext.ext_discriminated_union ? &field->field_info.discriminant_field_offset
+                    : NULL;
+                ASSERT(set_ref_offset != NULL);
+                for (usize rf = 0; rf < struct_info->count; rf++) {
+                    FieldInfoExt* ref_field = &struct_info->fields[rf];
+                    *set_ref_offset = ref_field->field_info.offset;
+                }
+            }
         }
     }
 }
@@ -479,24 +556,33 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
         FieldInfoExt* field = &struct_info->fields[i];
         Type field_type_enum = type_of_field(field);
         char* field_type = type_to_type_str(field_type_enum);
+        
+        FieldInfo* field_info = &field->field_info;
 
-        String field_offset_str = string_new();
-        if (is_union) {
-            field_offset_str = string_from_cstr("0");
-        }
-        else {
-            string_hinted_append_format(field_offset_str, 50,
-                "&(((%s*)(0))->%s)",
-                struct_info->type_name.cstr,
-                field->field_info.name
-            );
-        }
+        // String field_offset_str = string_new();
+        // if (is_union) {
+        //     field_offset_str = string_from_cstr("0");
+        // }
+        // else {
+        //     string_hinted_append_format(field_offset_str, 50,
+        //         "&(((%s*)(0))->%s)",
+        //         struct_info->type_name.cstr,
+        //         field->field_info.fieldname
+        //     );
+        // }
 
         string_builder_append_format(GEN,
-            "\t{\n\t\t.type = %s, .name = \"%s\", .ptr = %s,\n",
+            "\t{\n\t\t.type = %s, .typename = \"%s\", .fieldname = \"%s\",\n",
             field_type,
-            field->field_info.name,
-            field_offset_str.cstr
+            field_info->typename,
+            field_info->fieldname,
+            field_info->offset
+        );
+        string_builder_append_format(GEN,
+            "\t\t.layout = { .size = %llu, .alignment = %llu }, .offset = %llu,\n",
+            struct_info->layout.size,
+            struct_info->layout.alignment,
+            field_info->offset
         );
 
         if (field->field_info.is_ptr) {
@@ -508,15 +594,15 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
 
         if (field->field_info.is_array) {
             string_builder_append_format(GEN,
-                "\t\t.is_array = true, .count = %llu, .array_dim = %llu, .array_dim_counts = {",
-                field->field_info.count,
-                field->field_info.array_dim
+                "\t\t.is_array = true, .array_count = %llu, .array_dimentions = %llu, .array_each_dimention_count = {",
+                field->field_info.array_count,
+                field->field_info.array_dimentions
             );
-            for (usize dim_i = 0; dim_i < field->field_info.array_dim; dim_i++) {
+            for (usize dim_i = 0; dim_i < field->field_info.array_dimentions; dim_i++) {
                 string_builder_append_format(GEN,
                     "%llu%s",
-                    field->field_info.array_dim_counts[dim_i],
-                    (dim_i != field->field_info.array_dim - 1) ? ", " : ""
+                    field->field_info.array_each_dimention_count[dim_i],
+                    (dim_i != field->field_info.array_dimentions - 1) ? ", " : ""
                 );
             }
             string_builder_append_cstr(GEN, "},\n");
@@ -528,48 +614,48 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
 
         if (field->field_ext.ext_mode_dynarray) {
             string_builder_append_format(GEN,
-                "\t\t.is_dynarray = true, .count_ptr = &(((%s*)(0))->%s),\n",
-                // struct_info->type_name.cstr,
-                base_struct_type_name.cstr,
-                field->field_ext.dynarray_count_field
+                "\t\t.is_dynarray = true, .count_field_offset = %llu,\n",
+                field_info->count_field_offset
             );
         }
 
         if (field->field_ext.ext_mode_string) {
             string_builder_append_format(GEN,
-                "\t\t.is_string = true, .count_ptr = &(((%s*)(0))->%s),\n",
-                // struct_info->type_name.cstr,
-                base_struct_type_name.cstr,
-                field->field_ext.string_count_field
+                "\t\t.is_string = true, .count_field_offset = %llu,\n",
+                field_info->count_field_offset
             );
         }
 
         if (field_type_enum == TYPE_struct) {
             string_builder_append_format(GEN,
-                "\t\t.struct_size = sizeof(%s), .field_count = ARRAY_LENGTH(%s__fields), .fields = %s__fields,\n",
-                field->field_info.type_str,
-                field->field_info.type_str,
-                field->field_info.type_str
+                "\t\t.field_count = ARRAY_LENGTH(%s__fields), .fields = %s__fields,\n",
+                field->field_info.typename,
+                field->field_info.typename
             );
         }
 
         if (field_type_enum == TYPE_union) {
-            string_builder_append_format(GEN,
-                "\t\t.is_named_union = %s, .union_name = \"%s\", .union_header_variant = %u,\n",
-                field->field_info.is_named_union ? "true" : "false",
-                field->field_info.union_name,
-                field->field_info.union_header_variant
-            );
+            if (field->field_info.is_named_union) {
+                string_builder_append_format(GEN,
+                    "\t\t.is_named_union = true, .union_name = \"%s\", .union_header_variant = %u,\n",
+                    field->field_info.union_name,
+                    field->field_info.union_header_variant
+                );
+            }
+            else {
+                string_builder_append_format(GEN,
+                    "\t\t.is_named_union = false, .union_name = NULL, .union_header_variant = %u,\n",
+                    field->field_info.union_header_variant
+                );
+            }
             if (field->field_ext.ext_discriminated_union) {
                 string_builder_append_format(GEN,
-                    "\t\t.is_discriminated_union = true, .discriminant_ptr = &(((%s*)(0))->%s),\n",
-                    struct_info->type_name.cstr,
-                    field->field_ext.discriminant_field
+                    "\t\t.is_discriminated_union = true, .discriminant_field_offset = %llu,\n",
+                    field_info->discriminant_field_offset
                 );
             }
             string_builder_append_format(GEN,
-                "\t\t.union_size = sizeof(%s), .variant_count = ARRAY_LENGTH(%s__union_%d__variants), .variants = %s__union_%d__variants,\n",
-                field->field_info.type_str,
+                "\t\t.variant_count = ARRAY_LENGTH(%s__union_%d__variants), .variants = %s__union_%d__variants,\n",
                 struct_info->type_name.cstr,
                 union_i,
                 struct_info->type_name.cstr,
@@ -596,12 +682,12 @@ usize struct_size;
 usize field_count;
 FieldInfo* fields;
 */
-void write_introspect_struct_type_info(StringBuilder* GEN, StructInfo* struct_info) {
-    string_builder_append_format(GEN, "StructTypeInfo StructTypeInfo__%s[] = {\n", struct_info->type_name.cstr);
-    string_builder_append_format(GEN, "\t.typename = \"%s\"\n", struct_info->type_name.cstr);
-    // string_builder_append_format(GEN, "\t.struct_size = \"%s\"\n", );
-    string_builder_append_format(GEN, "\t.field_count = ARRAY_LENGTH(%s__fields)\n", struct_info->type_name.cstr);
-    string_builder_append_format(GEN, "\t.fields = %s__fields\n", struct_info->type_name.cstr);
+void write_introspect_structtypeinfo(StringBuilder* GEN, StructInfo* struct_info) {
+    string_builder_append_format(GEN, "StructTypeInfo StructTypeInfo__%s = {\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "\t.typename = \"%s\",\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "\t.layout = { .size = %llu, .alignment = %llu },\n", struct_info->layout.size, struct_info->layout.alignment);
+    string_builder_append_format(GEN, "\t.field_count = ARRAY_LENGTH(%s__fields),\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "\t.fields = %s__fields,\n", struct_info->type_name.cstr);
     string_builder_append_cstr(GEN, "};\n\n");
 }
 
@@ -795,32 +881,32 @@ String gen_introspect_file() {
     string_builder_append_cstr(&GEN, "#ifndef PRE_INTROSPECT_PASS\n\n");
     string_builder_append_cstr(&GEN, "#include \"justengine.h\"\n\n");
 
-    string_builder_append_cstr(
-        &GEN,
-        "/**\n"
-        " * !! IMPORTANT !!\n"
-        " * IMPORT THIS HEADER AFTER THESE DEFINITONS\n"
-    );
-    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-        StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-        string_builder_append_format(
-            &GEN,
-            " * - %s\n",
-            struct_info->type_name.cstr
-        );
-    }
-    for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
-        EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
-        string_builder_append_format(
-            &GEN,
-            " * - %s\n",
-            enum_info->type_name.cstr
-        );
-    }
-    string_builder_append_cstr(
-        &GEN,
-        "*/\n\n"
-    );
+    // string_builder_append_cstr(
+    //     &GEN,
+    //     "/**\n"
+    //     " * !! IMPORTANT !!\n"
+    //     " * IMPORT THIS HEADER AFTER THESE DEFINITONS\n"
+    // );
+    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+    //     string_builder_append_format(
+    //         &GEN,
+    //         " * - %s\n",
+    //         struct_info->type_name.cstr
+    //     );
+    // }
+    // for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+    //     EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+    //     string_builder_append_format(
+    //         &GEN,
+    //         " * - %s\n",
+    //         enum_info->type_name.cstr
+    //     );
+    // }
+    // string_builder_append_cstr(
+    //     &GEN,
+    //     "*/\n\n"
+    // );
 
     for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
         StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
@@ -836,9 +922,15 @@ String gen_introspect_file() {
 
     for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
         StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-        string_builder_append_format(&GEN, "__IMPL_____generate_print_functions(%s);\n", struct_info->type_name.cstr);
+        write_introspect_structtypeinfo(&GEN, struct_info);
     }
     string_builder_append_cstr(&GEN, "\n");
+
+    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+    //     string_builder_append_format(&GEN, "__IMPL_____generate_print_functions(%s);\n", struct_info->type_name.cstr);
+    // }
+    // string_builder_append_cstr(&GEN, "\n");
 
     for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
         EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
@@ -933,8 +1025,8 @@ void _f() {
 
 FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) {
     bool is_union = false;
-    FieldInfo field_info = {0};
     UnionInfo union_info = {0};
+    FieldInfo field_info = {0};
     FieldExtensions field_ext = {0};
 
     FieldParseState state = FieldParse_Begin;
@@ -951,7 +1043,7 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
                     is_union = true;
                     union_info = parse_union_2(tokens_iter, token);
 
-                    field_info.type_str = cstr_clone(union_info.self_info.type_str);
+                    field_info.typename = cstr_clone(union_info.type_str);
 
                     usize union_header = 0;
                     for (usize i = 0; i < union_info.count; i++) {
@@ -961,7 +1053,7 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
                         }
                     }
                     field_info.union_header_variant = union_header;
-                    field_info.name = cstr_clone(union_info.variants[union_header].field_info.name);
+                    field_info.fieldname = cstr_clone(union_info.variants[union_header].field_info.fieldname);
 
                     state = FieldParse_AfterType;
                     break;
@@ -978,7 +1070,7 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
                 case Token_long_int:
                 case Token_long_long_int:
                 default:
-                    field_info.type_str = cstr_nclone(token.token.str, token.token.count);
+                    field_info.typename = cstr_nclone(token.token.str, token.token.count);
                     state = FieldParse_AfterType;
                     break;
                 }
@@ -998,15 +1090,15 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
                         string_nappend_cstr(&fname, token.token.str, token.token.count);
                         string_push_char(&fname, '.');
 
-                        string_append_cstr(&fname, field_info.name);
-                        std_free(field_info.name);
+                        string_append_cstr(&fname, field_info.fieldname);
+                        std_free(field_info.fieldname);
                         println_string(fname);
-                        field_info.name = fname.cstr;
+                        field_info.fieldname = fname.cstr;
 
                         field_info.union_name = cstr_nclone(token.token.str, token.token.count);
                     }
                     else {
-                        field_info.name = cstr_nclone(token.token.str, token.token.count);
+                        field_info.fieldname = cstr_nclone(token.token.str, token.token.count);
                     }
 
                     state = FieldParse_AfterName;
@@ -1031,15 +1123,15 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
         case FieldParse_AfterName:
             CASE_FieldParse_AfterName:
             if (in_array_def) {
-                if (field_info.count == 0){
-                    field_info.count = 1;
+                if (field_info.array_count == 0){
+                    field_info.array_count = 1;
                 }
                 uint64 dim;
                 if (!sv_parse_uint64(token.token, &dim)) {
                     PANIC("Array dim syntax error\n");
                 }
-                field_info.count *= dim;
-                field_info.array_dim_counts[field_info.array_dim++] = dim;
+                field_info.array_count *= dim;
+                field_info.array_each_dimention_count[field_info.array_dimentions++] = dim;
 
                 in_array_def = false;
             }
@@ -1139,15 +1231,17 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
 
     FieldInfoExt field = {
         .is_union = is_union,
+        .union_info = union_info,
+        .field_info = field_info,
         .field_ext = field_ext,
     };
-    if (is_union) {
-        union_info.self_info = field_info;
-        field.union_info = union_info;
-    }
-    else {
-        field.field_info = field_info;
-    }
+    // if (is_union) {
+    //     union_info.self_info = field_info;
+    //     field.union_info = union_info;
+    // }
+    // else {
+    //     field.field_info = field_info;
+    // }
 
     return field;
 }
@@ -1249,7 +1343,7 @@ UnionInfo parse_union_2(StringTokensIter* tokens_iter, StringTokenOut token) {
 
     JUST_LOG_INFO("union type_str: %s\n", type_str_trimmed.cstr);
 
-    union_info.self_info.type_str = type_str_trimmed.cstr;
+    union_info.type_str = type_str_trimmed.cstr;
 
     return union_info;
 }
@@ -2259,6 +2353,7 @@ int main(int argc, char* argv[]) {
         PANIC("Introspect failed\n");
     }
 
+    compute_structs();
     String int_file_content = gen_introspect_file();
     FILE* file = fopen(genoutput_path.cstr, "w+");
     if (file == NULL) {
