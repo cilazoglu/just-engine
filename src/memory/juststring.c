@@ -435,19 +435,6 @@ bool string_view_contains_cstr(StringView string_view, char* cstr) {
     return false;
 }
 
-void string_view_replace_all(StringView string_view, char find, char replace) {
-    for (usize i = 0; i < string_view.count; i++) {
-        char* sv_ch = &string_view.str[i];
-        if (*sv_ch == find) {
-            *sv_ch = replace;
-        }
-    }
-}
-
-void string_replace_all(String string, char find, char replace) {
-    string_view_replace_all(string_as_view(string), find, replace);
-}
-
 StringView string_view_trimmed(StringView string_view) {
     int64 start = 0;
     for (int64 i = 0; i < string_view.count; i++) {
@@ -466,6 +453,133 @@ StringView string_view_trimmed(StringView string_view) {
     }
 
     return string_view_slice_view(string_view, start, end - start + 1);
+}
+
+void string_view_replace_all(StringView string_view, char find, char replace) {
+    for (usize i = 0; i < string_view.count; i++) {
+        char* sv_ch = &string_view.str[i];
+        if (*sv_ch == find) {
+            *sv_ch = replace;
+        }
+    }
+}
+
+void string_replace_all(String string, char find, char replace) {
+    string_view_replace_all(string_as_view(string), find, replace);
+}
+
+// TODO: handle allocator
+void string_replace_substring_all(String* string, StringView find_str, StringView replace_str) {
+    if (!string || !string->str || find_str.count == 0 || find_str.count > string->count) {
+        return;
+    }
+
+    // 1. Count non-overlapping left-to-right occurrences
+    usize occurrences = 0;
+    usize i = 0;
+    while (i <= string->count - find_str.count) {
+        if (std_memcmp(string->str + i, find_str.str, find_str.count) == 0) {
+            occurrences++;
+            i += find_str.count;
+        } else {
+            i++;
+        }
+    }
+
+    if (occurrences == 0) {
+        return;
+    }
+
+    // 2. Same length: overwrite in-place (count and trailing '\0' remain unchanged)
+    if (find_str.count == replace_str.count) {
+        usize pos = 0;
+        while (pos <= string->count - find_str.count) {
+            if (std_memcmp(string->str + pos, find_str.str, find_str.count) == 0) {
+                if (replace_str.count > 0) {
+                    std_memcpy(string->str + pos, replace_str.str, replace_str.count);
+                }
+                pos += find_str.count;
+            } else {
+                pos++;
+            }
+        }
+        return;
+    }
+
+    // 3. Replacement is shorter: single forward pass in-place
+    if (replace_str.count < find_str.count) {
+        usize read_pos = 0;
+        usize write_pos = 0;
+
+        while (read_pos <= string->count - find_str.count) {
+            if (std_memcmp(string->str + read_pos, find_str.str, find_str.count) == 0) {
+                if (replace_str.count > 0) {
+                    std_memcpy(string->str + write_pos, replace_str.str, replace_str.count);
+                }
+                write_pos += replace_str.count;
+                read_pos += find_str.count;
+            } else {
+                string->str[write_pos++] = string->str[read_pos++];
+            }
+        }
+
+        usize tail = string->count - read_pos;
+        if (tail > 0) {
+            std_memmove(string->str + write_pos, string->str + read_pos, tail);
+            write_pos += tail;
+        }
+
+        string->count = write_pos;
+        string->str[string->count] = '\0';
+        return;
+    }
+
+    // 4. Replacement is longer: ensure capacity for new_count + 1 ('\0')
+    usize diff = replace_str.count - find_str.count;
+    usize new_count = string->count + occurrences * diff;
+    usize required_cap = new_count + 1;
+
+    if (required_cap > string->capacity) {
+        usize new_cap = string->capacity ? string->capacity : 16;
+        while (new_cap < required_cap) {
+            new_cap *= 2;
+        }
+        char* new_buf = std_realloc(string->str, new_cap);
+        if (!new_buf) {
+            return; // Allocation failed; original string and its '\0' remain intact
+        }
+        string->str = new_buf;
+        string->capacity = new_cap;
+    }
+
+    // Build expanded string cleanly from left to right
+    char* out = std_malloc(new_count);
+    if (!out) {
+        return;
+    }
+
+    usize read_pos = 0;
+    usize write_pos = 0;
+    while (read_pos <= string->count - find_str.count) {
+        if (std_memcmp(string->str + read_pos, find_str.str, find_str.count) == 0) {
+            std_memcpy(out + write_pos, replace_str.str, replace_str.count);
+            write_pos += replace_str.count;
+            read_pos += find_str.count;
+        } else {
+            out[write_pos++] = string->str[read_pos++];
+        }
+    }
+
+    usize tail = string->count - read_pos;
+    if (tail > 0) {
+        std_memcpy(out + write_pos, string->str + read_pos, tail);
+    }
+
+    std_memcpy(string->str, out, new_count);
+    std_free(out);
+
+    string->count = new_count;
+    string->str[string->count] = '\0';
 }
 
 void print_string_view(StringView string_view) {

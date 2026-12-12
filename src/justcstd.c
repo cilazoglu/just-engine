@@ -25,6 +25,10 @@ void std_free(void *_Memory) {
 
 // string.h
 
+void* std_memmove(void *_Dst, const void *_Src, size_t _Size) {
+    return memmove(_Dst, _Src, _Size);
+}
+
 void* std_memcpy(void *__restrict__ _Dst, const void *__restrict__ _Src, size_t _Size) {
     return memcpy(_Dst, _Src, _Size);
 }

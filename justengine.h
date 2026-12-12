@@ -31,6 +31,7 @@ void std_free(void *_Memory);
 
 // string.h
 
+void* std_memmove(void *_Dst, const void *_Src, size_t _Size);
 void* std_memcpy(void *__restrict__ _Dst, const void *__restrict__ _Src, size_t _Size);
 void* std_memset(void *_Dst, int _Val, size_t _Size);
 int std_memcmp(const void *_Buf1, const void *_Buf2, size_t _Size);
@@ -424,17 +425,6 @@ typedef struct {
     } while (0)
 
 #define new_just_array_pretty_print(TYPE, arr, count) new_just_array_pretty_print_with(TYPE, arr, count, DEFAULT_INDENT_TOKEN)
-
-// -----
-
-typedef struct {
-    char* name;
-    char* value;
-    bool iota;
-    // --
-    bool defines_invalid;
-    // --
-} EnumMemberInfo;
 
 // -----
 
@@ -1762,6 +1752,7 @@ bool string_view_contains_cstr(StringView string_view, char* cstr);
 StringView string_view_trimmed(StringView string_view);
 void string_view_replace_all(StringView string_view, char find, char replace);
 void string_replace_all(String string, char find, char replace);
+void string_replace_substring_all(String* string, StringView find_str, StringView replace_str);
 
 void print_string_view(StringView string_view);
 void println_string_view(StringView string_view);

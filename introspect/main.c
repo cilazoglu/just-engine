@@ -176,7 +176,18 @@ typedef struct {
 } StructInfo;
 
 typedef struct {
+    char* name;
+    char* proxy_name;
+    char* value;
+    bool iota;
+    // --
+    bool defines_invalid;
+    // --
+} EnumMemberInfo;
+
+typedef struct {
     String type_name;
+    String proxy_type_name;
     usize count;
     usize capacity;
     EnumMemberInfo* members;
@@ -368,6 +379,7 @@ MemoryLayout get_union_layout(FieldInfoExt* field_info_ext) {
         FieldInfo* field_info = &this_field_info_ext->field_info;
 
         field_info->layout = get_field_layout(this_field_info_ext);
+        JUST_LOG_INFO("[variant] (%s) .%s layout: { %llu, %llu }\n", field_info->typename, field_info->fieldname, field_info->layout.size, field_info->layout.alignment);
 
         field_info->offset = 0;
 
@@ -544,6 +556,58 @@ void compute_structs() {
     }
 }
 
+// TODO: make word find better
+void replace_enum_ident_from_all(char* name) {
+    String replace_str = string_new();
+    for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+        EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+        for (usize m = 0; m < enum_info->count; m++) {
+            EnumMemberInfo* enum_member_info = &enum_info->members[m];
+            String value = string_from_cstr(enum_member_info->value);
+
+            StringView find_str = string_as_view(string_from_cstr(name));
+
+            clear_string(&replace_str);
+            string_append_cstr(&replace_str, "IntrospectProxy__");
+            string_append_cstr(&replace_str, name);
+
+            string_replace_substring_all(&value, find_str, string_as_view(replace_str));
+            enum_member_info->value = value.cstr;
+        }
+    }
+    free_string(replace_str);
+}
+
+void compute_enums() {
+    for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+        EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+        for (usize m = 0; m < enum_info->count; m++) {
+            EnumMemberInfo* enum_member_info = &enum_info->members[m];
+            replace_enum_ident_from_all(enum_member_info->name);
+
+            String name = string_new();
+            string_append_cstr(&name, "IntrospectProxy__");
+            string_append_cstr(&name, enum_member_info->name);
+            enum_member_info->proxy_name = name.cstr;
+        }
+        
+        String type_name = string_new();
+        string_append_cstr(&type_name, "IntrospectProxy__");
+        string_append_cstr(&type_name, enum_info->type_name.cstr);
+        enum_info->proxy_type_name = type_name;
+    }
+
+    for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+        EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+        printf("enum: [%s] -> [%s]\n", enum_info->type_name.cstr, enum_info->proxy_type_name.cstr);
+        for (usize m = 0; m < enum_info->count; m++) {
+            EnumMemberInfo* enum_member_info = &enum_info->members[m];
+            printf("member: [%s] -> [%s] = [%s]\n", enum_member_info->name, enum_member_info->proxy_name, enum_member_info->value);
+        }
+        printf("-----\n");
+    }
+}
+
 void write_union_introspect(StringBuilder* GEN, StructInfo* struct_info, UnionInfo* union_info, usize union_index) {
     // TODO
 }
@@ -580,8 +644,8 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
         );
         string_builder_append_format(GEN,
             "\t\t.layout = { .size = %llu, .alignment = %llu }, .offset = %llu,\n",
-            struct_info->layout.size,
-            struct_info->layout.alignment,
+            field_info->layout.size,
+            field_info->layout.alignment,
             field_info->offset
         );
 
@@ -699,9 +763,12 @@ void write_introspect(StringBuilder* GEN, StructInfo* struct_info) {
         if (field->is_union) {
             UnionInfo* union_info = &field->union_info;
             StructInfo union_as_struct_info = {
+                .type_name = NULL,
                 .count = union_info->count,
                 .capacity = union_info->capacity,
                 .fields = union_info->variants,
+                .computed = true,
+                .layout = field->field_info.layout,
             };
             string_hinted_append_format(array_name, 50, "%s__union_%d__variants", struct_info->type_name.cstr, union_i);
             write_introspect_fieldinfo_array(GEN, array_name, struct_info->type_name, &union_as_struct_info, true);
@@ -811,6 +878,34 @@ void write_introspect(StringBuilder* GEN, StructInfo* struct_info) {
 // #define ENUM_VALUE(Enum) ENUM_VALUE__##Enum
 
 void write_introspect_enum(StringBuilder* GEN, EnumInfo* enum_info) {
+    string_builder_append_cstr(GEN,
+        "typedef enum {\n"
+    );
+    for (usize i = 0; i < enum_info->count; i++) {
+        EnumMemberInfo enum_member_info = enum_info->members[i];
+        if (enum_member_info.value == NULL) {
+            string_builder_append_format(GEN,
+                "\t%s,\n",
+                enum_member_info.proxy_name
+            );
+        }
+        else {
+            string_builder_append_format(GEN,
+                "\t%s = %s,\n",
+                enum_member_info.proxy_name,
+                enum_member_info.value
+            );
+        }
+    }
+    string_builder_append_format(GEN,
+        "} %s;\n",
+        enum_info->proxy_type_name.cstr
+    );
+
+    string_builder_append_cstr(GEN,
+        "\n"
+    );
+
     bool has_invalid_member = false;
     char* invalid_enum_member_name;
     for (usize i = 0; i < enum_info->count; i++) {
@@ -829,8 +924,8 @@ void write_introspect_enum(StringBuilder* GEN, EnumInfo* enum_info) {
     }
 
     string_builder_append_format(GEN,
-        "static inline const char* ENUM_NAME__%s(%s val) {\n",
-        enum_info->type_name.cstr, enum_info->type_name.cstr
+        "static inline const char* ENUM_NAME__%s(uint32 val) {\n",
+        enum_info->type_name.cstr
     );
     string_builder_append_cstr(GEN,
         "\tswitch (val) {\n"
@@ -839,7 +934,7 @@ void write_introspect_enum(StringBuilder* GEN, EnumInfo* enum_info) {
         EnumMemberInfo enum_member_info = enum_info->members[i];
         string_builder_append_format(GEN,
             "\t\tcase %s: return \"%s\";\n",
-            enum_member_info.name, enum_member_info.name
+            enum_member_info.proxy_name, enum_member_info.name
         );
     }
     string_builder_append_format(GEN,
@@ -851,14 +946,14 @@ void write_introspect_enum(StringBuilder* GEN, EnumInfo* enum_info) {
     );
 
     string_builder_append_format(GEN,
-        "static inline %s ENUM_VALUE__%s(char* name) {\n",
-        enum_info->type_name.cstr, enum_info->type_name.cstr
+        "static inline uint32 ENUM_VALUE__%s(char* name) {\n",
+        enum_info->type_name.cstr
     );
     for (usize i = 0; i < enum_info->count; i++) {
         EnumMemberInfo enum_member_info = enum_info->members[i];
         string_builder_append_format(GEN,
             "\tif (cstr_equals(name, \"%s\")) return %s;\n",
-            enum_member_info.name, enum_member_info.name
+            enum_member_info.name, enum_member_info.proxy_name
         );
     }
     string_builder_append_format(GEN,
@@ -1246,6 +1341,7 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
     return field;
 }
 
+// TODO: handle union within union
 UnionInfo parse_union_2(StringTokensIter* tokens_iter, StringTokenOut token) {
     UnionInfo union_info = {0};
 
@@ -1447,8 +1543,10 @@ EnumMemberInfo parse_enum_member(StringTokensIter* tokens_iter, StringTokenOut t
 
     enum_member_info.name = cstr_nclone(token.token.str, token.token.count);
     // state = EnumMemberParse_AfterName;
+    JUST_LOG_INFO("enum member: %s\n", enum_member_info.name);
 
     while(next_token(tokens_iter, &token)) {
+        JUST_LOG_INFO("token: %d\n", token.id);
         switch (token.id) {
         // case Token_cr_paren_close: // TODO: handle last member no comma at the end 
         case Token_comma:
@@ -1463,12 +1561,19 @@ EnumMemberInfo parse_enum_member(StringTokensIter* tokens_iter, StringTokenOut t
         case Token_equals:
             // TODO: handle last member no comma at the end 
             StringViewPair svp = string_view_split_on_first(tokens_iter->cursor, ',');
+            JUST_LOG_INFO("value: [");
+            print_string_view(svp.first);
+            printf("]\n");
             tokens_iter->cursor = svp.second;
             StringView enum_value = string_view_trimmed(svp.first);
+            JUST_LOG_INFO("enum_value: [");
+            print_string_view(enum_value);
+            printf("]\n");
             if (enum_value.count != 0) {
                 enum_member_info.value = string_from_view(enum_value).cstr;
                 enum_member_info.iota = false;
                 expect_token(tokens_iter, Token_comma);
+                goto ENUM_MEMBER_PARSE_END;
             }
             break;
         default:
@@ -2354,6 +2459,7 @@ int main(int argc, char* argv[]) {
     }
 
     compute_structs();
+    compute_enums();
     String int_file_content = gen_introspect_file();
     FILE* file = fopen(genoutput_path.cstr, "w+");
     if (file == NULL) {

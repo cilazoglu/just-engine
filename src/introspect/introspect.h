@@ -154,17 +154,6 @@ typedef struct {
 
 // -----
 
-typedef struct {
-    char* name;
-    char* value;
-    bool iota;
-    // --
-    bool defines_invalid;
-    // --
-} EnumMemberInfo;
-
-// -----
-
 #define ENUM_INVALID(Enum) ENUM_INVALID__##Enum
 #define ENUM_COUNT(Enum) ENUM_COUNT__##Enum
 #define ENUM_NAME(Enum) ENUM_NAME__##Enum

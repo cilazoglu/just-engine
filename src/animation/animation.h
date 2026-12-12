@@ -5,6 +5,23 @@
 
 #include "introspect/introspect.h"
 
+// introspect
+// typedef enum {
+//     TEST_VALUE_1 defines_invalid() = -1,
+//     TEST_VALUE_2 = 0,
+//     TEST_VALUE_3 = (TEST_VALUE_2+1) * 2,
+//     TEST_VALUE_4 = (1<<2),
+// } TestEnum;
+
+// introspect
+// typedef enum {
+//     HERO_STANCE__INVALID defines_invalid() = TEST_VALUE_1,
+//     HERO_STANCE__MID = TEST_VALUE_2,
+//     HERO_STANCE__HIGH,
+//     HERO_STANCE__LOW = TEST_VALUE_4 +HERO_STANCE__HIGH,
+//     // COUNT_ENUM_HERO_STANCE,
+// } HeroStance;
+
 introspect
 typedef struct {
     // -- Setup --
