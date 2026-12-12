@@ -3920,7 +3920,6 @@ typedef enum {
     JUSTCLAY_POINTER_JUSTCLICKED,
 } JustClay_PointerStateEnum;
 
-introspect
 typedef struct {
     bool on_hover;
     bool on_press;

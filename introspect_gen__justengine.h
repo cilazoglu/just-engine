@@ -183,100 +183,48 @@ static FieldInfo JustClay_PointerState__fields[] = {
 };
 
 
-StructTypeInfo StructTypeInfo__URectSize = {
+static StructTypeInfo StructTypeInfo__URectSize = {
 	.typename = "URectSize",
 	.layout = { .size = 8, .alignment = 4 },
 	.field_count = ARRAY_LENGTH(URectSize__fields),
 	.fields = URectSize__fields,
 };
 
-StructTypeInfo StructTypeInfo__StepTimer = {
+static StructTypeInfo StructTypeInfo__StepTimer = {
 	.typename = "StepTimer",
 	.layout = { .size = 16, .alignment = 4 },
 	.field_count = ARRAY_LENGTH(StepTimer__fields),
 	.fields = StepTimer__fields,
 };
 
-StructTypeInfo StructTypeInfo__SpriteSheetAnimationState = {
+static StructTypeInfo StructTypeInfo__SpriteSheetAnimationState = {
 	.typename = "SpriteSheetAnimationState",
 	.layout = { .size = 56, .alignment = 4 },
 	.field_count = ARRAY_LENGTH(SpriteSheetAnimationState__fields),
 	.fields = SpriteSheetAnimationState__fields,
 };
 
-StructTypeInfo StructTypeInfo__AABBCollider = {
+static StructTypeInfo StructTypeInfo__AABBCollider = {
 	.typename = "AABBCollider",
 	.layout = { .size = 16, .alignment = 4 },
 	.field_count = ARRAY_LENGTH(AABBCollider__fields),
 	.fields = AABBCollider__fields,
 };
 
-StructTypeInfo StructTypeInfo__AABBColliderSet = {
+static StructTypeInfo StructTypeInfo__AABBColliderSet = {
 	.typename = "AABBColliderSet",
 	.layout = { .size = 40, .alignment = 8 },
 	.field_count = ARRAY_LENGTH(AABBColliderSet__fields),
 	.fields = AABBColliderSet__fields,
 };
 
-StructTypeInfo StructTypeInfo__JustClay_PointerState = {
+static StructTypeInfo StructTypeInfo__JustClay_PointerState = {
 	.typename = "JustClay_PointerState",
 	.layout = { .size = 7, .alignment = 1 },
 	.field_count = ARRAY_LENGTH(JustClay_PointerState__fields),
 	.fields = JustClay_PointerState__fields,
 };
 
-
-typedef enum {
-	IntrospectProxy__TEST_VALUE_1 = -1,
-	IntrospectProxy__TEST_VALUE_2 = 0,
-	IntrospectProxy__TEST_VALUE_3 = (IntrospectProxy__TEST_VALUE_2+1) * 2,
-	IntrospectProxy__TEST_VALUE_4 = (1<<2),
-} IntrospectProxy__TestEnum;
-
-#define ENUM_INVALID__TestEnum TEST_VALUE_1
-#define ENUM_COUNT__TestEnum 3
-static inline const char* ENUM_NAME__TestEnum(uint32 val) {
-	switch (val) {
-		case IntrospectProxy__TEST_VALUE_1: return "TEST_VALUE_1";
-		case IntrospectProxy__TEST_VALUE_2: return "TEST_VALUE_2";
-		case IntrospectProxy__TEST_VALUE_3: return "TEST_VALUE_3";
-		case IntrospectProxy__TEST_VALUE_4: return "TEST_VALUE_4";
-		default: PANIC("[TestEnum] Unknown Enum Value: %d\n", val);
-	}
-}
-static inline uint32 ENUM_VALUE__TestEnum(char* name) {
-	if (cstr_equals(name, "TEST_VALUE_1")) return IntrospectProxy__TEST_VALUE_1;
-	if (cstr_equals(name, "TEST_VALUE_2")) return IntrospectProxy__TEST_VALUE_2;
-	if (cstr_equals(name, "TEST_VALUE_3")) return IntrospectProxy__TEST_VALUE_3;
-	if (cstr_equals(name, "TEST_VALUE_4")) return IntrospectProxy__TEST_VALUE_4;
-	PANIC("[TestEnum] Unknown Enum Name: %s\n", name);
-}
-
-typedef enum {
-	IntrospectProxy__HERO_STANCE__INVALID = IntrospectProxy__TEST_VALUE_1,
-	IntrospectProxy__HERO_STANCE__MID = IntrospectProxy__TEST_VALUE_2,
-	IntrospectProxy__HERO_STANCE__HIGH,
-	IntrospectProxy__HERO_STANCE__LOW = IntrospectProxy__TEST_VALUE_4 +IntrospectProxy__HERO_STANCE__HIGH,
-} IntrospectProxy__HeroStance;
-
-#define ENUM_INVALID__HeroStance HERO_STANCE__INVALID
-#define ENUM_COUNT__HeroStance 3
-static inline const char* ENUM_NAME__HeroStance(uint32 val) {
-	switch (val) {
-		case IntrospectProxy__HERO_STANCE__INVALID: return "HERO_STANCE__INVALID";
-		case IntrospectProxy__HERO_STANCE__MID: return "HERO_STANCE__MID";
-		case IntrospectProxy__HERO_STANCE__HIGH: return "HERO_STANCE__HIGH";
-		case IntrospectProxy__HERO_STANCE__LOW: return "HERO_STANCE__LOW";
-		default: PANIC("[HeroStance] Unknown Enum Value: %d\n", val);
-	}
-}
-static inline uint32 ENUM_VALUE__HeroStance(char* name) {
-	if (cstr_equals(name, "HERO_STANCE__INVALID")) return IntrospectProxy__HERO_STANCE__INVALID;
-	if (cstr_equals(name, "HERO_STANCE__MID")) return IntrospectProxy__HERO_STANCE__MID;
-	if (cstr_equals(name, "HERO_STANCE__HIGH")) return IntrospectProxy__HERO_STANCE__HIGH;
-	if (cstr_equals(name, "HERO_STANCE__LOW")) return IntrospectProxy__HERO_STANCE__LOW;
-	PANIC("[HeroStance] Unknown Enum Name: %s\n", name);
-}
 
 
 #endif

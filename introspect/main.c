@@ -747,7 +747,7 @@ usize field_count;
 FieldInfo* fields;
 */
 void write_introspect_structtypeinfo(StringBuilder* GEN, StructInfo* struct_info) {
-    string_builder_append_format(GEN, "StructTypeInfo StructTypeInfo__%s = {\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "static StructTypeInfo StructTypeInfo__%s = {\n", struct_info->type_name.cstr);
     string_builder_append_format(GEN, "\t.typename = \"%s\",\n", struct_info->type_name.cstr);
     string_builder_append_format(GEN, "\t.layout = { .size = %llu, .alignment = %llu },\n", struct_info->layout.size, struct_info->layout.alignment);
     string_builder_append_format(GEN, "\t.field_count = ARRAY_LENGTH(%s__fields),\n", struct_info->type_name.cstr);

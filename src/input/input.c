@@ -126,10 +126,10 @@ bool gamepad_button_is_down(GamepadInputs* gamepad_inputs, uint32 button) {
 KeyState get_gamepad_button_state(GamepadInputs* gamepad_inputs, uint32 button) {
     return gamepad_inputs->buttons[button];
 }
-float32 gamepad_axis_value(GamepadInputs* gamepad_inputs, uint32 axis) {
+float32 get_gamepad_axis_value(GamepadInputs* gamepad_inputs, uint32 axis) {
     return gamepad_inputs->axis_values[axis];
 }
-float32 gamepad_axis_delta(GamepadInputs* gamepad_inputs, uint32 axis) {
+float32 get_gamepad_axis_delta(GamepadInputs* gamepad_inputs, uint32 axis) {
     return gamepad_inputs->axis_values[axis] - gamepad_inputs->prev_axis_values[axis];
 }
 
