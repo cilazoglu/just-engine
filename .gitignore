@@ -4,16 +4,16 @@ test-assets/
 justengine/
 
 target/
-bin/
+./bin/
 
-game.exe
-main.exe
-scratch.exe
+./game.exe
+./main.exe
+./scratch.exe
 
-*.o
-*.a
-*.dll
-*.dll.a
-*.exe
+./*.o
+./*.a
+./*.dll
+./*.dll.a
+./*.exe
 
 imgui.ini
