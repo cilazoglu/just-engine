@@ -83,7 +83,8 @@ if defined BUILD__IS_SHARED (
     @echo off
 ) else (
     @echo on
-    %CC% %COMPILER_FLAGS% %COMPILE% %INCLUDE% %LIB% -L. %LINK% -lcurl-test -o %OUTPUT%
+    @REM %CC% %COMPILER_FLAGS% %COMPILE% %INCLUDE% %LIB% -L. %LINK% -lcurl-test -o %OUTPUT%
+    %CC% %COMPILER_FLAGS% %COMPILE% %INCLUDE% %LIB% -L. %LINK% -o %OUTPUT%
     @echo off
 )
 

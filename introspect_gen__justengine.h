@@ -62,7 +62,7 @@ static FieldInfo StepTimer__fields[] = {
 		.layout = { .size = 4, .alignment = 4 }, .offset = 8,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "finished",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "finished",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 12,
 	},
 };
@@ -91,7 +91,7 @@ static FieldInfo SpriteSheetAnimationState__fields[] = {
 		.layout = { .size = 4, .alignment = 4 }, .offset = 24,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "move_back",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "move_back",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 28,
 	},
 	{
@@ -104,7 +104,7 @@ static FieldInfo SpriteSheetAnimationState__fields[] = {
 		.layout = { .size = 4, .alignment = 4 }, .offset = 48,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "finished",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "finished",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 52,
 	},
 };
@@ -153,31 +153,31 @@ static FieldInfo AABBColliderSet__fields[] = {
 
 static FieldInfo JustClay_PointerState__fields[] = {
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "on_hover",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "on_hover",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 0,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "on_press",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "on_press",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 1,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "just_begin_hover",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "just_begin_hover",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 2,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "just_end_hover",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "just_end_hover",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 3,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "just_pressed",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "just_pressed",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 4,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "just_released",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "just_released",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 5,
 	},
 	{
-		.type = TYPE_bool, .typename = "_Bool", .fieldname = "just_clicked",
+		.type = TYPE_bool, .typename = "bool", .fieldname = "just_clicked",
 		.layout = { .size = 1, .alignment = 1 }, .offset = 6,
 	},
 };
