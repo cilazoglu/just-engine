@@ -156,6 +156,7 @@ typedef struct {
 
 #define ENUM_INVALID(Enum) ENUM_INVALID__##Enum
 #define ENUM_COUNT(Enum) ENUM_COUNT__##Enum
+#define ENUM_VALID_COUNT(Enum) ENUM_VALID_COUNT__##Enum
 #define ENUM_NAME(Enum) ENUM_NAME__##Enum
 #define ENUM_VALUE(Enum) ENUM_VALUE__##Enum
 

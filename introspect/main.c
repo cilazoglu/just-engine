@@ -613,7 +613,7 @@ void write_union_introspect(StringBuilder* GEN, StructInfo* struct_info, UnionIn
 }
 
 void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String base_struct_type_name, StructInfo* struct_info, bool is_union) {
-    string_builder_append_format(GEN, "static FieldInfo %s[] = {\n", name.cstr);
+    string_builder_append_format(GEN, "FieldInfo %s[] = {\n", name.cstr);
 
     usize union_i = 0;
     for (usize i = 0; i < struct_info->count; i++) {
@@ -733,29 +733,11 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
     string_builder_append_cstr(GEN, "};\n\n");
 }
 
-/*
-StructTypeInfo StructTypeInfo__TYPE = {
-    .typename = "TYPE",
-    .struct_size = // TODO
-    .field_count = ARRAY_LENGTH(TYPE__fields),
-    .fields = TYPE__fields,
-};
-
-char* typename;
-usize struct_size;
-usize field_count;
-FieldInfo* fields;
-*/
-void write_introspect_structtypeinfo(StringBuilder* GEN, StructInfo* struct_info) {
-    string_builder_append_format(GEN, "static StructTypeInfo StructTypeInfo__%s = {\n", struct_info->type_name.cstr);
-    string_builder_append_format(GEN, "\t.typename = \"%s\",\n", struct_info->type_name.cstr);
-    string_builder_append_format(GEN, "\t.layout = { .size = %llu, .alignment = %llu },\n", struct_info->layout.size, struct_info->layout.alignment);
-    string_builder_append_format(GEN, "\t.field_count = ARRAY_LENGTH(%s__fields),\n", struct_info->type_name.cstr);
-    string_builder_append_format(GEN, "\t.fields = %s__fields,\n", struct_info->type_name.cstr);
-    string_builder_append_cstr(GEN, "};\n\n");
+void write_introspect_structfields_header(StringBuilder* GEN, StructInfo* struct_info) {
+    string_builder_append_format(GEN, "FieldInfo %s__fields[%llu];\n", struct_info->type_name.cstr, struct_info->count);
 }
 
-void write_introspect(StringBuilder* GEN, StructInfo* struct_info) {
+void write_introspect_structfields_impl(StringBuilder* GEN, StructInfo* struct_info) {
     String array_name = string_new();
     usize union_i = 0;
     for (usize i = 0; i < struct_info->count; i++) {
@@ -853,6 +835,33 @@ void write_introspect(StringBuilder* GEN, StructInfo* struct_info) {
     // string_builder_append_cstr(GEN, "};\n\n");
 }
 
+
+/*
+StructTypeInfo StructTypeInfo__TYPE = {
+    .typename = "TYPE",
+    .struct_size = // TODO
+    .field_count = ARRAY_LENGTH(TYPE__fields),
+    .fields = TYPE__fields,
+};
+
+char* typename;
+usize struct_size;
+usize field_count;
+FieldInfo* fields;
+*/
+void write_introspect_structtypeinfo_header(StringBuilder* GEN, StructInfo* struct_info) {
+    string_builder_append_format(GEN, "StructTypeInfo StructTypeInfo__%s;\n", struct_info->type_name.cstr);
+}
+
+void write_introspect_structtypeinfo_impl(StringBuilder* GEN, StructInfo* struct_info) {
+    string_builder_append_format(GEN, "StructTypeInfo StructTypeInfo__%s = {\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "\t.typename = \"%s\",\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "\t.layout = { .size = %llu, .alignment = %llu },\n", struct_info->layout.size, struct_info->layout.alignment);
+    string_builder_append_format(GEN, "\t.field_count = ARRAY_LENGTH(%s__fields),\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "\t.fields = %s__fields,\n", struct_info->type_name.cstr);
+    string_builder_append_cstr(GEN, "};\n\n");
+}
+
 // #define ENUM_INVALID__HeroStance -1
 // #define ENUM_COUNT__HeroStance 3
 // const char* ENUM_NAME__HeroStance(HeroStance val) {
@@ -877,7 +886,30 @@ void write_introspect(StringBuilder* GEN, StructInfo* struct_info) {
 // #define ENUM_NAME(Enum) ENUM_NAME__##Enum
 // #define ENUM_VALUE(Enum) ENUM_VALUE__##Enum
 
-void write_introspect_enum(StringBuilder* GEN, EnumInfo* enum_info) {
+void write_introspect_enum_header(StringBuilder* GEN, EnumInfo* enum_info) {
+    bool has_invalid_member = false;
+    char* invalid_enum_member_name;
+    for (usize i = 0; i < enum_info->count; i++) {
+        if (enum_info->members[i].defines_invalid) {
+            has_invalid_member = true;
+            invalid_enum_member_name = enum_info->members[i].name;
+        }
+    }
+
+    string_builder_append_format(GEN, "#define ENUM_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count);
+    if (has_invalid_member) {
+        string_builder_append_format(GEN, "#define ENUM_INVALID__%s %s\n", enum_info->type_name.cstr, invalid_enum_member_name);
+        string_builder_append_format(GEN, "#define ENUM_VALID_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count - 1);
+    }
+    else {
+        string_builder_append_format(GEN, "#define ENUM_VALID_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count);
+    }
+
+    string_builder_append_format(GEN, "const char* ENUM_NAME__%s(uint32 val);\n", enum_info->type_name.cstr);
+    string_builder_append_format(GEN, "uint32 ENUM_VALUE__%s(char* name);\n", enum_info->type_name.cstr);
+}
+
+void write_introspect_enum_impl(StringBuilder* GEN, EnumInfo* enum_info) {
     string_builder_append_cstr(GEN,
         "typedef enum {\n"
     );
@@ -906,25 +938,8 @@ void write_introspect_enum(StringBuilder* GEN, EnumInfo* enum_info) {
         "\n"
     );
 
-    bool has_invalid_member = false;
-    char* invalid_enum_member_name;
-    for (usize i = 0; i < enum_info->count; i++) {
-        if (enum_info->members[i].defines_invalid) {
-            has_invalid_member = true;
-            invalid_enum_member_name = enum_info->members[i].name;
-        }
-    }
-
-    if (has_invalid_member) {
-        string_builder_append_format(GEN, "#define ENUM_INVALID__%s %s\n", enum_info->type_name.cstr, invalid_enum_member_name);
-        string_builder_append_format(GEN, "#define ENUM_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count - 1);
-    }
-    else {
-        string_builder_append_format(GEN, "#define ENUM_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count);
-    }
-
     string_builder_append_format(GEN,
-        "static inline const char* ENUM_NAME__%s(uint32 val) {\n",
+        "const char* ENUM_NAME__%s(uint32 val) {\n",
         enum_info->type_name.cstr
     );
     string_builder_append_cstr(GEN,
@@ -946,7 +961,7 @@ void write_introspect_enum(StringBuilder* GEN, EnumInfo* enum_info) {
     );
 
     string_builder_append_format(GEN,
-        "static inline uint32 ENUM_VALUE__%s(char* name) {\n",
+        "uint32 ENUM_VALUE__%s(char* name) {\n",
         enum_info->type_name.cstr
     );
     for (usize i = 0; i < enum_info->count; i++) {
@@ -969,12 +984,93 @@ void write_introspect_enum(StringBuilder* GEN, EnumInfo* enum_info) {
     );
 }
 
-String gen_introspect_file() {
-    StringBuilder GEN = string_builder_new();
+typedef struct {
+    StringBuilder header;
+    StringBuilder impl;
+} IntrospectGenPair;
 
-    string_builder_append_cstr(&GEN, "#pragma once\n\n");
-    string_builder_append_cstr(&GEN, "#ifndef PRE_INTROSPECT_PASS\n\n");
-    string_builder_append_cstr(&GEN, "#include \"justengine.h\"\n\n");
+IntrospectGenPair gen_introspect_file() {
+    StringBuilder GEN_HEADER = string_builder_new();
+    StringBuilder GEN_IMPL = string_builder_new();
+
+    // -- HEADER --
+    {
+        StringBuilder* GEN = &GEN_HEADER;
+
+        string_builder_append_cstr(GEN, "#pragma once\n\n");
+        string_builder_append_cstr(GEN, "#ifndef PRE_INTROSPECT_PASS\n\n");
+        string_builder_append_cstr(GEN, "#include \"justengine.h\"\n\n");
+    
+        for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+            StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+            write_introspect_structfields_header(GEN, struct_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+    
+        for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+            StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+            write_introspect_structtypeinfo_header(GEN, struct_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+
+        for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+            EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+            write_introspect_enum_header(GEN, enum_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+    
+        string_builder_append_cstr(GEN, "#endif\n\n");
+    }
+    // ------------
+
+    // -- IMPL ----
+    {
+        StringBuilder* GEN = &GEN_IMPL;
+
+        string_builder_append_cstr(GEN, "#include \"justengine.h\"\n\n");
+    
+        for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+            StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+            write_introspect_structfields_header(GEN, struct_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+    
+        for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+            StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+            write_introspect_structtypeinfo_header(GEN, struct_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+
+        for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+            EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+            write_introspect_enum_header(GEN, enum_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+
+        for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+            StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+            write_introspect_structfields_impl(GEN, struct_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+    
+        for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+            StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+            write_introspect_structtypeinfo_impl(GEN, struct_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+
+        for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+            EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+            write_introspect_enum_impl(GEN, enum_info);
+        }
+        string_builder_append_cstr(GEN, "\n");
+    }
+    // ------------
+
+    return (IntrospectGenPair) {
+        .header = GEN_HEADER,
+        .impl = GEN_IMPL,
+    };
 
     // string_builder_append_cstr(
     //     &GEN,
@@ -1003,23 +1099,23 @@ String gen_introspect_file() {
     //     "*/\n\n"
     // );
 
-    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-        StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-        string_builder_append_format(&GEN, "static FieldInfo %s__fields[%llu];\n", struct_info->type_name.cstr, struct_info->count);
-    }
-    string_builder_append_cstr(&GEN, "\n");
+    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+    //     string_builder_append_format(&GEN, "static FieldInfo %s__fields[%llu];\n", struct_info->type_name.cstr, struct_info->count);
+    // }
+    // string_builder_append_cstr(&GEN, "\n");
 
-    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-        StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-        write_introspect(&GEN, struct_info);
-    }
-    string_builder_append_cstr(&GEN, "\n");
+    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+    //     write_introspect(&GEN, struct_info);
+    // }
+    // string_builder_append_cstr(&GEN, "\n");
 
-    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-        StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-        write_introspect_structtypeinfo(&GEN, struct_info);
-    }
-    string_builder_append_cstr(&GEN, "\n");
+    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+    //     write_introspect_structtypeinfo(&GEN, struct_info);
+    // }
+    // string_builder_append_cstr(&GEN, "\n");
 
     // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
     //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
@@ -1027,15 +1123,15 @@ String gen_introspect_file() {
     // }
     // string_builder_append_cstr(&GEN, "\n");
 
-    for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
-        EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
-        write_introspect_enum(&GEN, enum_info);
-    }
-    string_builder_append_cstr(&GEN, "\n");
+    // for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+    //     EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+    //     write_introspect_enum(&GEN, enum_info);
+    // }
+    // string_builder_append_cstr(&GEN, "\n");
     
-    string_builder_append_cstr(&GEN, "#endif\n\n");
+    // string_builder_append_cstr(&GEN, "#endif\n\n");
 
-    return build_string(&GEN);
+    // return build_string(&GEN);
 }
 
 // typedef struct {
@@ -2344,8 +2440,13 @@ int main(int argc, char* argv[]) {
         PANIC("Please input root directory for scanning and output file path\n");
     }
     
-    String scanroot_path = string_from_cstr(argv[1]);
-    String genoutput_path = string_from_cstr(argv[2]);
+    String arg__scanroot_path = string_from_cstr(argv[1]);
+    String arg__genoutput_path = string_from_cstr(argv[2]);
+
+    String genoutput_header_path = clone_string(arg__genoutput_path);
+    string_append_cstr(&genoutput_header_path, ".h");
+    String genoutput_impl_path = clone_string(arg__genoutput_path);
+    string_append_cstr(&genoutput_impl_path, ".c");
 
     StringList include_paths = {0};
     dynarray_reserve(include_paths, .items, argc - 3);
@@ -2354,13 +2455,14 @@ int main(int argc, char* argv[]) {
         dynarray_push_back(include_paths, .items, include_path);
     }
 
-    SCANROOT = clone_string(scanroot_path);
-    add_as_excluded_file(genoutput_path);
+    SCANROOT = clone_string(arg__scanroot_path);
+    add_as_excluded_file(genoutput_header_path);
+    add_as_excluded_file(genoutput_impl_path);
 
     FileEntryList file_entries = {0};
     dynarray_reserve(file_entries, .items, 10);
-    list_file_entries(scanroot_path, &file_entries);
-    free_string(scanroot_path);
+    list_file_entries(arg__scanroot_path, &file_entries);
+    free_string(arg__scanroot_path);
 
     usize FILE_COUNT = file_entries.count;
 
@@ -2460,13 +2562,38 @@ int main(int argc, char* argv[]) {
 
     compute_structs();
     compute_enums();
-    String int_file_content = gen_introspect_file();
-    FILE* file = fopen(genoutput_path.cstr, "w+");
-    if (file == NULL) {
-        PANIC("Error opening output file\n");
+
+    IntrospectGenPair int_gen = gen_introspect_file();
+    {
+        char* filename = genoutput_header_path.cstr;
+        StringBuilder* content = &int_gen.header;
+
+        FILE* file = fopen(filename, "w+");
+        if (file == NULL) {
+            PANIC("Error opening output header file\n");
+        }
+        StringBuilderNode* node = content->head;
+        while (node != NULL) {
+            fputs(node->str, file);
+            node = node->next;
+        }
+        fclose(file);
     }
-    fputs(int_file_content.cstr, file);
-    fclose(file);
+    {
+        char* filename = genoutput_impl_path.cstr;
+        StringBuilder* content = &int_gen.impl;
+
+        FILE* file = fopen(filename, "w+");
+        if (file == NULL) {
+            PANIC("Error opening output impl file\n");
+        }
+        StringBuilderNode* node = content->head;
+        while (node != NULL) {
+            fputs(node->str, file);
+            node = node->next;
+        }
+        fclose(file);
+    }
 
     return 0;
 }

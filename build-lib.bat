@@ -84,10 +84,15 @@ echo [ARG_WITH_INTROSPECT=%ARG_WITH_INTROSPECT%]
 @echo on
 if defined ARG_WITH_INTROSPECT (
     set INCLUDE=-Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1/include -Isrc
-	call run "%LIB_DIR%/bin/introspect.exe" %SRC_DIR% introspect_gen__justengine.h -Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1/include -Isrc
+	call run "%LIB_DIR%/bin/introspect.exe" %SRC_DIR% introspect_gen__justengine -Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1/include -Isrc
 )
 
 @echo off
 echo A | xcopy /q introspect_gen__justengine.h %LIB_DIR%\include\   >nul 2>&1
+
+call build introspect_gen__justengine.c --compile --out introspect_gen__justengine.o
+@REM ar -rcs libjustintrospect.a introspect_gen__justengine.o
+ar -rcs %LIB_DIR%\lib\libjustengine.a introspect_gen__justengine.o
+del introspect_gen__justengine.o
 
 ENDLOCAL

@@ -10,6 +10,8 @@ if NOT "%1"=="" (
     if "%1"=="--out" (
         SET BUILD__ARG_OUTPUT=%2
         SHIFT
+    ) else if "%1"=="--compile" (
+        SET BUILD__JUST_COMPILE=true
     ) else if "%1"=="--introspect" (
         SET BUILD__ARG_WITH_INTROSPECT=true
     ) else if "%1"=="--shared" (
@@ -25,6 +27,9 @@ set BUILD_DIR=target
 set CC=gcc
 
 set COMPILER_FLAGS=-std=c11 -ggdb -O0
+if defined BUILD__JUST_COMPILE (
+    set COMPILER_FLAGS=%COMPILER_FLAGS% -c
+)
 
 set INCLUDE=^
     -Ijustengine/include/openssl ^
