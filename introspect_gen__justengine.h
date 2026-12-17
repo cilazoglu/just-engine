@@ -4,19 +4,19 @@
 
 #include "justengine.h"
 
-FieldInfo URectSize__fields[2];
-FieldInfo StepTimer__fields[4];
-FieldInfo SpriteSheetAnimationState__fields[9];
-FieldInfo AABBCollider__fields[4];
-FieldInfo AABBColliderSet__fields[4];
-FieldInfo JustClay_PointerState__fields[7];
+extern FieldInfo URectSize__fields[2];
+extern FieldInfo StepTimer__fields[4];
+extern FieldInfo SpriteSheetAnimationState__fields[9];
+extern FieldInfo AABBCollider__fields[4];
+extern FieldInfo AABBColliderSet__fields[4];
+extern FieldInfo JustClay_PointerState__fields[7];
 
-StructTypeInfo StructTypeInfo__URectSize;
-StructTypeInfo StructTypeInfo__StepTimer;
-StructTypeInfo StructTypeInfo__SpriteSheetAnimationState;
-StructTypeInfo StructTypeInfo__AABBCollider;
-StructTypeInfo StructTypeInfo__AABBColliderSet;
-StructTypeInfo StructTypeInfo__JustClay_PointerState;
+extern StructTypeInfo StructTypeInfo__URectSize;
+extern StructTypeInfo StructTypeInfo__StepTimer;
+extern StructTypeInfo StructTypeInfo__SpriteSheetAnimationState;
+extern StructTypeInfo StructTypeInfo__AABBCollider;
+extern StructTypeInfo StructTypeInfo__AABBColliderSet;
+extern StructTypeInfo StructTypeInfo__JustClay_PointerState;
 
 
 #endif

@@ -734,7 +734,7 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
 }
 
 void write_introspect_structfields_header(StringBuilder* GEN, StructInfo* struct_info) {
-    string_builder_append_format(GEN, "FieldInfo %s__fields[%llu];\n", struct_info->type_name.cstr, struct_info->count);
+    string_builder_append_format(GEN, "extern FieldInfo %s__fields[%llu];\n", struct_info->type_name.cstr, struct_info->count);
 }
 
 void write_introspect_structfields_impl(StringBuilder* GEN, StructInfo* struct_info) {
@@ -850,7 +850,7 @@ usize field_count;
 FieldInfo* fields;
 */
 void write_introspect_structtypeinfo_header(StringBuilder* GEN, StructInfo* struct_info) {
-    string_builder_append_format(GEN, "StructTypeInfo StructTypeInfo__%s;\n", struct_info->type_name.cstr);
+    string_builder_append_format(GEN, "extern StructTypeInfo StructTypeInfo__%s;\n", struct_info->type_name.cstr);
 }
 
 void write_introspect_structtypeinfo_impl(StringBuilder* GEN, StructInfo* struct_info) {
