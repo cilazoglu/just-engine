@@ -549,7 +549,10 @@ void compute_structs() {
                 ASSERT(set_ref_offset != NULL);
                 for (usize rf = 0; rf < struct_info->count; rf++) {
                     FieldInfoExt* ref_field = &struct_info->fields[rf];
-                    *set_ref_offset = ref_field->field_info.offset;
+                    if (cstr_equals(ref_field->field_info.fieldname, find_field)) {
+                        *set_ref_offset = ref_field->field_info.offset;
+                        break;
+                    }
                 }
             }
         }

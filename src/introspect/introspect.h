@@ -120,45 +120,4 @@ typedef struct {
 
 #define structtypeinfo(TYPE) StructTypeInfo__##TYPE
 
-#define new_just_print(TYPE, value_ptr) \
-    do { \
-        ASSERT(typeof_equals(*value_ptr, TYPE)); \
-        StructTypeInfo __sti = structtypeinfo(TYPE); \
-        struct__print(value_ptr, __sti.fields, __sti.field_count); \
-    } while (0)
-
-#define new_just_pretty_print_with(TYPE, value_ptr, indent_token) \
-    do { \
-        ASSERT(typeof_equals(*value_ptr, TYPE)); \
-        StructTypeInfo __sti = structtypeinfo(TYPE); \
-        struct__pretty_print(value_ptr, __sti.fields, __sti.field_count, 0, indent_token); \
-    } while (0)
-
-#define new_just_pretty_print(TYPE, value_ptr) new_just_pretty_print_with(TYPE, value_ptr, DEFAULT_INDENT_TOKEN)
-
-#define new_just_array_print(TYPE, arr, count) \
-    do { \
-        ASSERT(typeof_equals(arr[0], TYPE)); \
-        StructTypeInfo __sti = structtypeinfo(TYPE); \
-        struct_array__print(arr, count, __sti.layout.size, __sti.fields, __sti.field_count); \
-    } while (0)
-
-#define new_just_array_pretty_print_with(TYPE, arr, count, indent_token) \
-    do { \
-        ASSERT(typeof_equals(arr[0], TYPE)); \
-        StructTypeInfo __sti = structtypeinfo(TYPE); \
-        struct_array__pretty_print(arr, count, __sti.layout.size, __sti.fields, __sti.field_count, 0, indent_token); \
-    } while (0)
-
-#define new_just_array_pretty_print(TYPE, arr, count) new_just_array_pretty_print_with(TYPE, arr, count, DEFAULT_INDENT_TOKEN)
-
 // -----
-
-#define ENUM_INVALID(Enum) ENUM_INVALID__##Enum
-#define ENUM_COUNT(Enum) ENUM_COUNT__##Enum
-#define ENUM_VALID_COUNT(Enum) ENUM_VALID_COUNT__##Enum
-#define ENUM_NAME(Enum) ENUM_NAME__##Enum
-#define ENUM_VALUE(Enum) ENUM_VALUE__##Enum
-
-// -----
-

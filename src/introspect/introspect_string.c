@@ -1,6 +1,6 @@
 
 #include "introspect.h"
-#include "intospect_print.h"
+#include "intospect_out.h"
 
 static inline void sb_print_indent(StringBuilder* sb, uint32 indent_count, IndentToken indent_token) {
     for (uint32 i = 0; i < indent_count * indent_token.count; i++) {
@@ -693,3 +693,57 @@ void introspect_field_pretty_sbappend(StringBuilder* sb, FieldInfo field, void* 
         break;
     }
 }
+
+// -----
+
+String struct__tostring(void* var, FieldInfo* fields, uint32 field_count) {
+    StringBuilder sb = string_builder_new();
+    struct__sbappend(&sb, var, fields, field_count);
+    return build_string(&sb);
+}
+
+String struct__pretty_tostring(void* var, FieldInfo* fields, uint32 field_count, uint32 indent, IndentToken indent_token) {
+    StringBuilder sb = string_builder_new();
+    struct__pretty_sbappend(&sb, var, fields, field_count, indent, indent_token);
+    return build_string(&sb);
+}
+
+String struct_array__tostring(void* arr, usize count, uint32 struct_size, FieldInfo* fields, uint32 field_count) {
+    StringBuilder sb = string_builder_new();
+    struct_array__sbappend(&sb, arr, count, struct_size, fields, field_count);
+    return build_string(&sb);
+}
+
+String struct_array__pretty_tostring(void* arr, usize count, uint32 struct_size, FieldInfo* fields, uint32 field_count, uint32 indent, IndentToken indent_token) {
+    StringBuilder sb = string_builder_new();
+    struct_array__pretty_sbappend(&sb, arr, count, struct_size, fields, field_count, indent, indent_token);
+    return build_string(&sb);
+}
+
+// -----
+
+String struct__tostring_in(Allocator allocator, void* var, FieldInfo* fields, uint32 field_count) {
+    StringBuilder sb = string_builder_new_in(allocator);
+    struct__sbappend(&sb, var, fields, field_count);
+    return build_string(&sb);
+}
+
+String struct__pretty_tostring_in(Allocator allocator, void* var, FieldInfo* fields, uint32 field_count, uint32 indent, IndentToken indent_token) {
+    StringBuilder sb = string_builder_new_in(allocator);
+    struct__pretty_sbappend(&sb, var, fields, field_count, indent, indent_token);
+    return build_string(&sb);
+}
+
+String struct_array__tostring_in(Allocator allocator, void* arr, usize count, uint32 struct_size, FieldInfo* fields, uint32 field_count) {
+    StringBuilder sb = string_builder_new_in(allocator);
+    struct_array__sbappend(&sb, arr, count, struct_size, fields, field_count);
+    return build_string(&sb);
+}
+
+String struct_array__pretty_tostring_in(Allocator allocator, void* arr, usize count, uint32 struct_size, FieldInfo* fields, uint32 field_count, uint32 indent, IndentToken indent_token) {
+    StringBuilder sb = string_builder_new_in(allocator);
+    struct_array__pretty_sbappend(&sb, arr, count, struct_size, fields, field_count, indent, indent_token);
+    return build_string(&sb);
+}
+
+// -----

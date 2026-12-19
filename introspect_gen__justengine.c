@@ -150,7 +150,7 @@ FieldInfo AABBColliderSet__fields[] = {
 		.type = TYPE_struct, .typename = "AABBCollider", .fieldname = "colliders",
 		.layout = { .size = 8, .alignment = 8 }, .offset = 32,
 		.is_ptr = true, .ptr_depth = 1,
-		.is_dynarray = true, .count_field_offset = 32,
+		.is_dynarray = true, .count_field_offset = 0,
 		.field_count = ARRAY_LENGTH(AABBCollider__fields), .fields = AABBCollider__fields,
 	},
 };
