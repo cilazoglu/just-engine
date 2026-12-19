@@ -3400,7 +3400,8 @@ typedef struct {
     uint32 frame_count;
     bool move_back;
     // -- State --
-    StepTimer timer;
+    StepTimer timer; // single timer for all frame transitions
+    StepTimer* timers; // transition timers, count: .frame_count, .timers[.frame_count-1]: last->first
     uint32 current_frame;
     bool finished;
 } SpriteSheetAnimationState;
@@ -3415,6 +3416,11 @@ SpriteSheetAnimationState new_animation_state_grid(
     uint32 cols,
     uint32 frame_count
 );
+
+void animation_state_enable_timers(SpriteSheetAnimationState* state);
+void animation_state_free_timers(SpriteSheetAnimationState* state);
+StepTimer* animation_state_current_timer(SpriteSheetAnimationState* state);
+
 void reset_animation_state(SpriteSheetAnimationState* state);
 void tick_animation_state(SpriteSheetAnimationState* state);
 void tick_back_animation_state(SpriteSheetAnimationState* state);

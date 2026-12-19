@@ -49,21 +49,46 @@ SpriteSheetAnimationState new_animation_state_grid(
     };
 }
 
+void animation_state_enable_timers(SpriteSheetAnimationState* state) {
+    if (state->frame_count <= 0) {
+        return;
+    }
+    uint32 count = state->frame_count;
+    state->timers = std_malloc(count * sizeof(state->timers[0]));
+    for (uint32 i = 0; i < count; i++) {
+        state->timers[i] = state->timer;
+    }
+}
+
+void animation_state_free_timers(SpriteSheetAnimationState* state) {
+    if (state->timers != NULL) {
+        std_free(state->timers);
+    }
+}
+
+StepTimer* animation_state_current_timer(SpriteSheetAnimationState* state) {
+    return (state->timers != NULL) ? &state->timers[state->current_frame] : &state->timer;
+}
+
 void reset_animation_state(SpriteSheetAnimationState* state) {
-    reset_step_timer(&state->timer);
+    StepTimer* timer = animation_state_current_timer(state);
+    reset_step_timer(timer);
     state->current_frame = 0;
     state->finished = false;
 }
 
 void tick_animation_state(SpriteSheetAnimationState* state) {
-    tick_step_timer(&state->timer);
-    if (step_timer_is_finished(&state->timer)) {
+    StepTimer* timer = animation_state_current_timer(state);
+    tick_step_timer(timer);
+    if (step_timer_is_finished(timer)) {
         state->current_frame = (state->current_frame + 1) % state->frame_count;
         state->finished = !state->current_frame; // if 0
     }
 }
 
 void tick_back_animation_state(SpriteSheetAnimationState* state) {
+    StepTimer* timer = animation_state_current_timer(state);
+    reset_step_timer(timer);
     state->current_frame = (state->current_frame - 1 + state->frame_count) % state->frame_count;
 }
 

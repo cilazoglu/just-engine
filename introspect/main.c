@@ -736,8 +736,12 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
     string_builder_append_cstr(GEN, "};\n\n");
 }
 
-void write_introspect_structfields_header(StringBuilder* GEN, StructInfo* struct_info) {
-    string_builder_append_format(GEN, "extern FieldInfo %s__fields[%llu];\n", struct_info->type_name.cstr, struct_info->count);
+void write_introspect_structfields_header(StringBuilder* GEN, StructInfo* struct_info, bool is_header) {
+    string_builder_append_format(GEN,
+        "%sFieldInfo %s__fields[%llu];\n",
+        (is_header ? "extern " : ""),
+        struct_info->type_name.cstr, struct_info->count
+    );
 }
 
 void write_introspect_structfields_impl(StringBuilder* GEN, StructInfo* struct_info) {
@@ -852,8 +856,12 @@ usize struct_size;
 usize field_count;
 FieldInfo* fields;
 */
-void write_introspect_structtypeinfo_header(StringBuilder* GEN, StructInfo* struct_info) {
-    string_builder_append_format(GEN, "extern StructTypeInfo StructTypeInfo__%s;\n", struct_info->type_name.cstr);
+void write_introspect_structtypeinfo_header(StringBuilder* GEN, StructInfo* struct_info, bool is_header) {
+    string_builder_append_format(GEN,
+        "%sStructTypeInfo StructTypeInfo__%s;\n",
+        (is_header ? "extern " : ""),
+        struct_info->type_name.cstr
+    );
 }
 
 void write_introspect_structtypeinfo_impl(StringBuilder* GEN, StructInfo* struct_info) {
@@ -899,7 +907,6 @@ void write_introspect_enum_header(StringBuilder* GEN, EnumInfo* enum_info) {
         }
     }
 
-    string_builder_append_format(GEN, "#define ENUM_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count);
     if (has_invalid_member) {
         string_builder_append_format(GEN, "#define ENUM_INVALID__%s %s\n", enum_info->type_name.cstr, invalid_enum_member_name);
         string_builder_append_format(GEN, "#define ENUM_VALID_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count - 1);
@@ -907,9 +914,11 @@ void write_introspect_enum_header(StringBuilder* GEN, EnumInfo* enum_info) {
     else {
         string_builder_append_format(GEN, "#define ENUM_VALID_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count);
     }
+    string_builder_append_format(GEN, "#define ENUM_COUNT__%s %d\n", enum_info->type_name.cstr, enum_info->count);
 
     string_builder_append_format(GEN, "const char* ENUM_NAME__%s(uint32 val);\n", enum_info->type_name.cstr);
     string_builder_append_format(GEN, "uint32 ENUM_VALUE__%s(char* name);\n", enum_info->type_name.cstr);
+    string_builder_append_cstr(GEN, "\n");
 }
 
 void write_introspect_enum_impl(StringBuilder* GEN, EnumInfo* enum_info) {
@@ -1006,13 +1015,13 @@ IntrospectGenPair gen_introspect_file() {
     
         for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-            write_introspect_structfields_header(GEN, struct_info);
+            write_introspect_structfields_header(GEN, struct_info, true);
         }
         string_builder_append_cstr(GEN, "\n");
     
         for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-            write_introspect_structtypeinfo_header(GEN, struct_info);
+            write_introspect_structtypeinfo_header(GEN, struct_info, true);
         }
         string_builder_append_cstr(GEN, "\n");
 
@@ -1034,13 +1043,13 @@ IntrospectGenPair gen_introspect_file() {
     
         for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-            write_introspect_structfields_header(GEN, struct_info);
+            write_introspect_structfields_header(GEN, struct_info, false);
         }
         string_builder_append_cstr(GEN, "\n");
     
         for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-            write_introspect_structtypeinfo_header(GEN, struct_info);
+            write_introspect_structtypeinfo_header(GEN, struct_info, false);
         }
         string_builder_append_cstr(GEN, "\n");
 
