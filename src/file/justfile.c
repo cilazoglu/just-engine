@@ -1,17 +1,8 @@
-#pragma once
+#include <stdio.h>
 
-#include "stdio.h"
-
-#include "core.h"
 #include "memory/memory.h"
-#include "memory/juststring.h"
 
-#include "justfilestat.h"
-
-typedef struct {
-    String path;
-    FileAttributes file_attributes;
-} FileWatcher;
+#include "justfile.h"
 
 bool file_watcher_poll_changes(FileWatcher* file_watcher, bool* set_changed) {
     FileAttributes new_file_attributes;
@@ -21,22 +12,11 @@ bool file_watcher_poll_changes(FileWatcher* file_watcher, bool* set_changed) {
 
     *set_changed =
         new_file_attributes.size != file_watcher->file_attributes.size
-        || 1 == compare_file_time(&new_file_attributes, &file_watcher->file_attributes);
+        || 1 == compare_file_time(&new_file_attributes.last_write_time, &file_watcher->file_attributes.last_write_time);
 
     file_watcher->file_attributes = new_file_attributes;
     return true;
 }
-
-typedef struct {
-    usize count;
-    usize capacity;
-    byte* bytes;
-} FileContent;
-
-typedef struct {
-    FileWatcher watcher;
-    FileContent content;
-} WatchedFile;
 
 bool watched_file_content_refresh(WatchedFile* watched_file) {
     bool is_changed = false;

@@ -76,7 +76,7 @@ set COMPILE=^
 
 if defined BUILD__ARG_WITH_INTROSPECT (
     @echo on
-    call run "justengine/bin/introspect.exe" %SRC_DIR%/%ARG_ENTRY% introspect_gen__%ARG_ENTRY_NAME%.h %INCLUDE%
+    call run "justengine/bin/introspect.exe" %SRC_DIR%/%ARG_ENTRY% . %ARG_ENTRY_NAME% %INCLUDE%
     @echo off
 )
 

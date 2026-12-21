@@ -996,12 +996,74 @@ void write_introspect_enum_impl(StringBuilder* GEN, EnumInfo* enum_info) {
     );
 }
 
+// const char* get_enum_name(char* typename, uint32 val) {
+// 	if (cstr_equals(typename, "HeroStance")) return ENUM_NAME(HeroStance)(val);
+// 	if (cstr_equals(typename, "HeroAction")) return ENUM_NAME(HeroAction)(val);
+// 	if (cstr_equals(typename, "HeroColliderType")) return ENUM_NAME(HeroColliderType)(val);
+// 	PANIC("Unknown Enum Type: %s\n", typename);
+// }
+// uint32 get_enum_value(char* typename, char* name) {
+// 	if (cstr_equals(typename, "HeroStance")) return ENUM_VALUE(HeroStance)(name);
+// 	if (cstr_equals(typename, "HeroAction")) return ENUM_VALUE(HeroAction)(name);
+// 	if (cstr_equals(typename, "HeroColliderType")) return ENUM_VALUE(HeroColliderType)(name);
+// 	PANIC("Unknown Enum Type: %s\n", typename);
+// }
+
+// bool game__get_enum_name(char* typename, uint32 val, char* set_name) {
+// 	if (cstr_equals(typename, "HeroStance")) { *set_name = ENUM_NAME(HeroStance)(val); return true; }
+
+void write_intropsect_enum_general_header(StringBuilder* GEN, String libname) {
+    string_builder_append_format(GEN,
+        "bool %s__get_enum_name(char* typename, uint32 val, char** set_name);\n",
+        libname.cstr
+    );
+    string_builder_append_format(GEN,
+        "bool %s__get_enum_value(char* typename, char* name, uint32* set_val);\n",
+        libname.cstr
+    );
+    string_builder_append_cstr(GEN, "\n");
+}
+
+void write_intropsect_enum_general_impl(StringBuilder* GEN, String libname) {
+    string_builder_append_format(GEN,
+        "bool %s__get_enum_name(char* typename, uint32 val, char** set_name) {\n",
+        libname.cstr
+    );
+    for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+        EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+        string_builder_append_format(GEN,
+            "\tif (cstr_equals(typename, \"%s\")) { *set_name = (char*)ENUM_NAME(%s)(val); return true; }\n",
+            enum_info->type_name.cstr, enum_info->type_name.cstr
+        );
+    }
+    string_builder_append_cstr(GEN,
+        "\treturn false;\n"
+    );
+    string_builder_append_cstr(GEN, "}\n\n");
+
+    string_builder_append_format(GEN,
+        "bool %s__get_enum_value(char* typename, char* name, uint32* set_val) {\n",
+        libname.cstr
+    );
+    for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
+        EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
+        string_builder_append_format(GEN,
+            "\tif (cstr_equals(typename, \"%s\")) { *set_val = ENUM_VALUE(%s)(name); return true; }\n",
+            enum_info->type_name.cstr, enum_info->type_name.cstr
+        );
+    }
+    string_builder_append_cstr(GEN,
+        "\treturn false;\n"
+    );
+    string_builder_append_cstr(GEN, "}\n\n");
+}
+
 typedef struct {
     StringBuilder header;
     StringBuilder impl;
 } IntrospectGenPair;
 
-IntrospectGenPair gen_introspect_file() {
+IntrospectGenPair gen_introspect_file(String libname) {
     StringBuilder GEN_HEADER = string_builder_new();
     StringBuilder GEN_IMPL = string_builder_new();
 
@@ -1030,6 +1092,9 @@ IntrospectGenPair gen_introspect_file() {
             write_introspect_enum_header(GEN, enum_info);
         }
         string_builder_append_cstr(GEN, "\n");
+        
+        write_intropsect_enum_general_header(GEN, libname);
+        string_builder_append_cstr(GEN, "\n");
     
         string_builder_append_cstr(GEN, "#endif\n\n");
     }
@@ -1041,6 +1106,8 @@ IntrospectGenPair gen_introspect_file() {
 
         string_builder_append_cstr(GEN, "#include \"justengine.h\"\n\n");
     
+        // header
+
         for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
             write_introspect_structfields_header(GEN, struct_info, false);
@@ -1058,6 +1125,11 @@ IntrospectGenPair gen_introspect_file() {
             write_introspect_enum_header(GEN, enum_info);
         }
         string_builder_append_cstr(GEN, "\n");
+        
+        write_intropsect_enum_general_header(GEN, libname);
+        string_builder_append_cstr(GEN, "\n");
+
+        // impl
 
         for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
@@ -1075,6 +1147,9 @@ IntrospectGenPair gen_introspect_file() {
             EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
             write_introspect_enum_impl(GEN, enum_info);
         }
+        string_builder_append_cstr(GEN, "\n");
+        
+        write_intropsect_enum_general_impl(GEN, libname);
         string_builder_append_cstr(GEN, "\n");
     }
     // ------------
@@ -2448,21 +2523,33 @@ typedef struct {
 } ProcessIds;
 
 int main(int argc, char* argv[]) {
-    if (argc <= 2) {
-        PANIC("Please input root directory for scanning and output file path\n");
+    uint32 argc_self = 1;
+    uint32 argc_known = 3;
+    uint32 argc_until_includes = argc_self + argc_known;
+
+    if (argc <= argc_until_includes) {
+        PANIC("Please input [root directory for scanning] [root directory for output] [output lib name]\n");
     }
     
     String arg__scanroot_path = string_from_cstr(argv[1]);
-    String arg__genoutput_path = string_from_cstr(argv[2]);
+    String arg__genroot_path = string_from_cstr(argv[2]);
+    String arg__genlibname = string_from_cstr(argv[3]);
 
-    String genoutput_header_path = clone_string(arg__genoutput_path);
-    string_append_cstr(&genoutput_header_path, ".h");
-    String genoutput_impl_path = clone_string(arg__genoutput_path);
-    string_append_cstr(&genoutput_impl_path, ".c");
+    String genoutput_header_path = string_new();
+    string_append_format(genoutput_header_path, "%s/introspect_gen__%s.h", arg__genroot_path.cstr, arg__genlibname.cstr);
+    String genoutput_impl_path = string_new();
+    string_append_format(genoutput_impl_path, "%s/introspect_gen__%s.c", arg__genroot_path.cstr, arg__genlibname.cstr);
+
+    println_string(arg__scanroot_path);
+    println_string(arg__genroot_path);
+    println_string(arg__genlibname);
+    
+    println_string(genoutput_header_path);
+    println_string(genoutput_impl_path);
 
     StringList include_paths = {0};
-    dynarray_reserve(include_paths, .items, argc - 3);
-    for (uint32 i = 3; i < argc; i++) {
+    dynarray_reserve(include_paths, .items, argc - argc_until_includes);
+    for (uint32 i = argc_until_includes; i < argc; i++) {
         String include_path = string_from_cstr(argv[i]);
         dynarray_push_back(include_paths, .items, include_path);
     }
@@ -2575,7 +2662,7 @@ int main(int argc, char* argv[]) {
     compute_structs();
     compute_enums();
 
-    IntrospectGenPair int_gen = gen_introspect_file();
+    IntrospectGenPair int_gen = gen_introspect_file(arg__genlibname);
     {
         char* filename = genoutput_header_path.cstr;
         StringBuilder* content = &int_gen.header;

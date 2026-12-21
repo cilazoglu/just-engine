@@ -84,7 +84,7 @@ echo [ARG_WITH_INTROSPECT=%ARG_WITH_INTROSPECT%]
 @echo on
 if defined ARG_WITH_INTROSPECT (
     set INCLUDE=-Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1/include -Isrc
-	call run "%LIB_DIR%/bin/introspect.exe" %SRC_DIR% introspect_gen__justengine -Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1/include -Isrc
+	call run "%LIB_DIR%/bin/introspect.exe" %SRC_DIR% . justengine -Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1/include -Isrc
 )
 
 @echo off

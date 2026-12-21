@@ -34,6 +34,7 @@ bool cstr_equals(const char* cstr1, const char* cstr2);
         } \
     } while (0)
 
+introspect
 typedef struct {
     Allocator allocator;
     usize count;
@@ -41,34 +42,39 @@ typedef struct {
     union {
         char* str;
         char* cstr;
-    };
+    } mode_string(count);
 } String;
 
+introspect
 typedef struct {
     usize count;
-    char* str;
+    char* str mode_string(count);
 } StringView;
 
+introspect
 typedef struct {
     String first;
     String second;
 } StringPair;
 
+introspect
 typedef struct {
     StringView first;
     StringView second;
 } StringViewPair;
 
+introspect
 typedef struct {
     usize count;
     usize capacity;
-    String* items;
+    String* items mode_dynarray(count);
 } StringList;
 
+introspect
 typedef struct {
     usize count;
     usize capacity;
-    StringView* items;
+    StringView* items mode_dynarray(count);
 } StringViewList;
 
 String string_new();

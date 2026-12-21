@@ -3,15 +3,17 @@
 #include "core.h"
 #include "memory.h"
 #include "dynarray.h"
+#include "introspect/introspect.h"
 
 typedef void* (*AllocFn)(void* allocator_data, MemoryLayout layout);
 typedef void* (*ReallocFn)(void* allocator_data, void* ptr, MemoryLayout layout);
 typedef void (*FreeFn)(void* allocator_data, void* ptr);
 
+introspect
 typedef struct {
-    AllocFn alloc_fn;
-    ReallocFn realloc_fn;
-    FreeFn free_fn;
+    AllocFn alloc_fn alias(usize); // TODO: introspect function_ptr()
+    ReallocFn realloc_fn alias(usize); // TODO: introspect function_ptr()
+    FreeFn free_fn alias(usize); // TODO: introspect function_ptr()
 } AllocatorFns;
 
 typedef struct {
@@ -25,6 +27,7 @@ void allocator_vtable_reserve(usize count);
 // NOTE: requires strict all-reserves => all-adds order
 AllocatorFns* allocator_vtable_add_entry(AllocatorFns allocator_fns_impl);
 
+introspect
 typedef struct {
     void* data;
     AllocatorFns* vtable_ptr;

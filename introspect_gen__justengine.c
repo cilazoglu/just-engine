@@ -2,7 +2,15 @@
 
 FieldInfo URectSize__fields[2];
 FieldInfo StepTimer__fields[4];
-FieldInfo SpriteSheetAnimationState__fields[9];
+FieldInfo SpriteSheetAnimationState__fields[10];
+FieldInfo AllocatorFns__fields[3];
+FieldInfo Allocator__fields[2];
+FieldInfo String__fields[4];
+FieldInfo StringView__fields[2];
+FieldInfo StringPair__fields[2];
+FieldInfo StringViewPair__fields[2];
+FieldInfo StringList__fields[3];
+FieldInfo StringViewList__fields[3];
 FieldInfo AABBCollider__fields[4];
 FieldInfo AABBColliderSet__fields[4];
 FieldInfo JustClay_PointerState__fields[7];
@@ -10,9 +18,21 @@ FieldInfo JustClay_PointerState__fields[7];
 StructTypeInfo StructTypeInfo__URectSize;
 StructTypeInfo StructTypeInfo__StepTimer;
 StructTypeInfo StructTypeInfo__SpriteSheetAnimationState;
+StructTypeInfo StructTypeInfo__AllocatorFns;
+StructTypeInfo StructTypeInfo__Allocator;
+StructTypeInfo StructTypeInfo__String;
+StructTypeInfo StructTypeInfo__StringView;
+StructTypeInfo StructTypeInfo__StringPair;
+StructTypeInfo StructTypeInfo__StringViewPair;
+StructTypeInfo StructTypeInfo__StringList;
+StructTypeInfo StructTypeInfo__StringViewList;
 StructTypeInfo StructTypeInfo__AABBCollider;
 StructTypeInfo StructTypeInfo__AABBColliderSet;
 StructTypeInfo StructTypeInfo__JustClay_PointerState;
+
+
+bool justengine__get_enum_name(char* typename, uint32 val, char** set_name);
+bool justengine__get_enum_value(char* typename, char* name, uint32* set_val);
 
 
 FieldInfo URectSize__union_0__variants[] = {
@@ -104,12 +124,158 @@ FieldInfo SpriteSheetAnimationState__fields[] = {
 		.field_count = ARRAY_LENGTH(StepTimer__fields), .fields = StepTimer__fields,
 	},
 	{
+		.type = TYPE_struct, .typename = "StepTimer", .fieldname = "timers",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 48,
+		.is_ptr = true, .ptr_depth = 1,
+		.field_count = ARRAY_LENGTH(StepTimer__fields), .fields = StepTimer__fields,
+	},
+	{
 		.type = TYPE_uint32, .typename = "uint32", .fieldname = "current_frame",
-		.layout = { .size = 4, .alignment = 4 }, .offset = 48,
+		.layout = { .size = 4, .alignment = 4 }, .offset = 56,
 	},
 	{
 		.type = TYPE_bool, .typename = "bool", .fieldname = "finished",
-		.layout = { .size = 1, .alignment = 1 }, .offset = 52,
+		.layout = { .size = 1, .alignment = 1 }, .offset = 60,
+	},
+};
+
+FieldInfo AllocatorFns__fields[] = {
+	{
+		.type = TYPE_usize, .typename = "AllocFn", .fieldname = "alloc_fn",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
+	},
+	{
+		.type = TYPE_usize, .typename = "ReallocFn", .fieldname = "realloc_fn",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 8,
+	},
+	{
+		.type = TYPE_usize, .typename = "FreeFn", .fieldname = "free_fn",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 16,
+	},
+};
+
+FieldInfo Allocator__fields[] = {
+	{
+		.type = TYPE_void, .typename = "void", .fieldname = "data",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
+		.is_ptr = true, .ptr_depth = 1,
+	},
+	{
+		.type = TYPE_struct, .typename = "AllocatorFns", .fieldname = "vtable_ptr",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 8,
+		.is_ptr = true, .ptr_depth = 1,
+		.field_count = ARRAY_LENGTH(AllocatorFns__fields), .fields = AllocatorFns__fields,
+	},
+};
+
+FieldInfo String__union_0__variants[] = {
+	{
+		.type = TYPE_char, .typename = "char", .fieldname = "str",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
+		.is_ptr = true, .ptr_depth = 1,
+	},
+	{
+		.type = TYPE_char, .typename = "char", .fieldname = "cstr",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
+		.is_ptr = true, .ptr_depth = 1,
+	},
+};
+
+FieldInfo String__fields[] = {
+	{
+		.type = TYPE_struct, .typename = "Allocator", .fieldname = "allocator",
+		.layout = { .size = 16, .alignment = 8 }, .offset = 0,
+		.field_count = ARRAY_LENGTH(Allocator__fields), .fields = Allocator__fields,
+	},
+	{
+		.type = TYPE_usize, .typename = "usize", .fieldname = "count",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 16,
+	},
+	{
+		.type = TYPE_usize, .typename = "usize", .fieldname = "capacity",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 24,
+	},
+	{
+		.type = TYPE_union, .typename = "union { char* str; char* cstr; }", .fieldname = "str",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 32,
+		.is_string = true, .count_field_offset = 16,
+		.is_named_union = false, .union_name = NULL, .union_header_variant = 0,
+		.variant_count = ARRAY_LENGTH(String__union_0__variants), .variants = String__union_0__variants,
+	},
+};
+
+FieldInfo StringView__fields[] = {
+	{
+		.type = TYPE_usize, .typename = "usize", .fieldname = "count",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
+	},
+	{
+		.type = TYPE_char, .typename = "char", .fieldname = "str",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 8,
+		.is_ptr = true, .ptr_depth = 1,
+		.is_string = true, .count_field_offset = 0,
+	},
+};
+
+FieldInfo StringPair__fields[] = {
+	{
+		.type = TYPE_struct, .typename = "String", .fieldname = "first",
+		.layout = { .size = 40, .alignment = 8 }, .offset = 0,
+		.field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
+	},
+	{
+		.type = TYPE_struct, .typename = "String", .fieldname = "second",
+		.layout = { .size = 40, .alignment = 8 }, .offset = 40,
+		.field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
+	},
+};
+
+FieldInfo StringViewPair__fields[] = {
+	{
+		.type = TYPE_struct, .typename = "StringView", .fieldname = "first",
+		.layout = { .size = 16, .alignment = 8 }, .offset = 0,
+		.field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
+	},
+	{
+		.type = TYPE_struct, .typename = "StringView", .fieldname = "second",
+		.layout = { .size = 16, .alignment = 8 }, .offset = 16,
+		.field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
+	},
+};
+
+FieldInfo StringList__fields[] = {
+	{
+		.type = TYPE_usize, .typename = "usize", .fieldname = "count",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
+	},
+	{
+		.type = TYPE_usize, .typename = "usize", .fieldname = "capacity",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 8,
+	},
+	{
+		.type = TYPE_struct, .typename = "String", .fieldname = "items",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 16,
+		.is_ptr = true, .ptr_depth = 1,
+		.is_dynarray = true, .count_field_offset = 0,
+		.field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
+	},
+};
+
+FieldInfo StringViewList__fields[] = {
+	{
+		.type = TYPE_usize, .typename = "usize", .fieldname = "count",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
+	},
+	{
+		.type = TYPE_usize, .typename = "usize", .fieldname = "capacity",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 8,
+	},
+	{
+		.type = TYPE_struct, .typename = "StringView", .fieldname = "items",
+		.layout = { .size = 8, .alignment = 8 }, .offset = 16,
+		.is_ptr = true, .ptr_depth = 1,
+		.is_dynarray = true, .count_field_offset = 0,
+		.field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
 	},
 };
 
@@ -203,9 +369,65 @@ StructTypeInfo StructTypeInfo__StepTimer = {
 
 StructTypeInfo StructTypeInfo__SpriteSheetAnimationState = {
 	.typename = "SpriteSheetAnimationState",
-	.layout = { .size = 56, .alignment = 4 },
+	.layout = { .size = 64, .alignment = 8 },
 	.field_count = ARRAY_LENGTH(SpriteSheetAnimationState__fields),
 	.fields = SpriteSheetAnimationState__fields,
+};
+
+StructTypeInfo StructTypeInfo__AllocatorFns = {
+	.typename = "AllocatorFns",
+	.layout = { .size = 24, .alignment = 8 },
+	.field_count = ARRAY_LENGTH(AllocatorFns__fields),
+	.fields = AllocatorFns__fields,
+};
+
+StructTypeInfo StructTypeInfo__Allocator = {
+	.typename = "Allocator",
+	.layout = { .size = 16, .alignment = 8 },
+	.field_count = ARRAY_LENGTH(Allocator__fields),
+	.fields = Allocator__fields,
+};
+
+StructTypeInfo StructTypeInfo__String = {
+	.typename = "String",
+	.layout = { .size = 40, .alignment = 8 },
+	.field_count = ARRAY_LENGTH(String__fields),
+	.fields = String__fields,
+};
+
+StructTypeInfo StructTypeInfo__StringView = {
+	.typename = "StringView",
+	.layout = { .size = 16, .alignment = 8 },
+	.field_count = ARRAY_LENGTH(StringView__fields),
+	.fields = StringView__fields,
+};
+
+StructTypeInfo StructTypeInfo__StringPair = {
+	.typename = "StringPair",
+	.layout = { .size = 80, .alignment = 8 },
+	.field_count = ARRAY_LENGTH(StringPair__fields),
+	.fields = StringPair__fields,
+};
+
+StructTypeInfo StructTypeInfo__StringViewPair = {
+	.typename = "StringViewPair",
+	.layout = { .size = 32, .alignment = 8 },
+	.field_count = ARRAY_LENGTH(StringViewPair__fields),
+	.fields = StringViewPair__fields,
+};
+
+StructTypeInfo StructTypeInfo__StringList = {
+	.typename = "StringList",
+	.layout = { .size = 24, .alignment = 8 },
+	.field_count = ARRAY_LENGTH(StringList__fields),
+	.fields = StringList__fields,
+};
+
+StructTypeInfo StructTypeInfo__StringViewList = {
+	.typename = "StringViewList",
+	.layout = { .size = 24, .alignment = 8 },
+	.field_count = ARRAY_LENGTH(StringViewList__fields),
+	.fields = StringViewList__fields,
 };
 
 StructTypeInfo StructTypeInfo__AABBCollider = {
@@ -229,5 +451,14 @@ StructTypeInfo StructTypeInfo__JustClay_PointerState = {
 	.fields = JustClay_PointerState__fields,
 };
 
+
+
+bool justengine__get_enum_name(char* typename, uint32 val, char** set_name) {
+	return false;
+}
+
+bool justengine__get_enum_value(char* typename, char* name, uint32* set_val) {
+	return false;
+}
 
 
