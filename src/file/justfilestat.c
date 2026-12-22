@@ -26,7 +26,6 @@ int compare_file_time(FileTime* file_time_1, FileTime* file_time_2) {
 int get_file_attributes(char* path, FileAttributes* set_attributes) {
     WIN32_FILE_ATTRIBUTE_DATA data;
     BOOL success = GetFileAttributesExA(path, GetFileExInfoStandard, &data);
-    printf("GetFileAttributesExA: %d\n", success);
     if (!success) {
         printf("Error: GetFileAttributesExA: %lu\n", GetLastError());
         return 0;

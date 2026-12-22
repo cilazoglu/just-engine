@@ -372,9 +372,8 @@ bool parse_introspect_database(String content, IntrospectDatabase* set_db) {
 }
 
 bool add_introspect_database(String path) {
-    WatchedFile wfile = {0};
-    wfile.watcher.path = path;
-    bool s = watched_file_content_refresh(&wfile);
+    WatchedFile wfile = watched_file_new(path);
+    bool s = watched_file_init(&wfile);
 
     String content = string_new();
     string_nappend_cstr(&content, (char*)wfile.content.bytes, wfile.content.count);

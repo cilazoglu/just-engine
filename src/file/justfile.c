@@ -18,40 +18,46 @@ bool file_watcher_poll_changes(FileWatcher* file_watcher, bool* set_changed) {
     return true;
 }
 
-bool watched_file_content_refresh(WatchedFile* watched_file) {
-    if (!file_watcher_poll_changes(&watched_file->watcher, &watched_file->is_changed)) {
+WatchedFile watched_file_new(String path) {
+    WatchedFile wfile = {0};
+    wfile.watcher.path = path;
+    return wfile;
+}
+
+bool watched_file_init(WatchedFile* watched_file) {
+    bool is_changed = false;
+    bool success =
+        watched_file_poll_changes(watched_file, &is_changed)
+        & watched_file_refresh_content(watched_file);
+    return success;
+}
+
+bool watched_file_poll_changes(WatchedFile* watched_file, bool* is_changed) {
+    return file_watcher_poll_changes(&watched_file->watcher, is_changed);
+}
+
+bool watched_file_refresh_content(WatchedFile* watched_file) {
+    FILE* file = fopen(watched_file->watcher.path.cstr, "rb");
+    if (file == NULL) {
         return false;
     }
 
-    if (watched_file->is_changed) {
-        FILE* file = fopen(watched_file->watcher.path.cstr, "rb");
-        if (file == NULL) {
+    usize file_size = watched_file->watcher.file_attributes.size;
+    dynarray_reserve(watched_file->content, .bytes, file_size);
+    watched_file->content.count = 0;
+    
+    size_t read_count = fread(watched_file->content.bytes, sizeof(byte), file_size, file);
+    if (read_count < file_size) {
+        if (feof(file)) {
+            // OK: file end
+        }
+        else if (ferror(file)) {
             return false;
         }
-
-        usize file_size = watched_file->watcher.file_attributes.size;
-        dynarray_reserve(watched_file->content, .bytes, file_size);
-        watched_file->content.count = 0;
-        
-        size_t read_count = fread(watched_file->content.bytes, sizeof(byte), file_size, file);
-        if (read_count < file_size) {
-            if (feof(file)) {
-                // OK: file end
-            }
-            else if (ferror(file)) {
-                return false;
-            }
-        }
-
-        watched_file->content.count = read_count;
-        fclose(file);
     }
 
-    return true;
-}
+    watched_file->content.count = read_count;
+    fclose(file);
 
-bool watched_file_is_changed(WatchedFile* watched_file) {
-    bool is_changed = watched_file->is_changed;
-    watched_file->is_changed = false;
-    return is_changed;
+    return true;
 }

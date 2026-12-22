@@ -1963,11 +1963,13 @@ typedef struct {
 typedef struct {
     FileWatcher watcher;
     FileContent content;
-    bool is_changed;
 } WatchedFile;
 
-bool watched_file_content_refresh(WatchedFile* watched_file);
-bool watched_file_is_changed(WatchedFile* watched_file);
+WatchedFile watched_file_new(String path);
+bool watched_file_init(WatchedFile* watched_file);
+
+bool watched_file_poll_changes(WatchedFile* watched_file, bool* is_changed);
+bool watched_file_refresh_content(WatchedFile* watched_file);
 
 #endif // __HEADER_FILE_JUSTFILE
 
