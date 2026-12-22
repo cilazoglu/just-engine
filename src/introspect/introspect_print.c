@@ -189,6 +189,9 @@ void struct__print(void* var, FieldInfo* fields, uint32 field_count) {
     printf("{ ");
     for (uint32 i = 0; i < field_count; i++) {
         FieldInfo field = fields[i];
+        if (field.ignore) {
+            continue;
+        }
         printf(field.fieldname);
         printf(": ");
         introspect_field_print(field, var);
@@ -202,6 +205,9 @@ void struct__pretty_print(void* var, FieldInfo* fields, uint32 field_count, uint
     printf("{\n");
     for (uint32 i = 0; i < field_count; i++) {
         FieldInfo field = fields[i];
+        if (field.ignore) {
+            continue;
+        }
         print_indent(indent+1, indent_token);
         // TODO: think better way
         if (!field.is_discriminated_union) {
@@ -554,6 +560,15 @@ void introspect_field_print(FieldInfo field, void* var) {
 
 void introspect_field_pretty_print(FieldInfo field, void* var, uint32 indent, IndentToken indent_token) {
     switch (field.type) {
+    case TYPE_void: {
+        if (!field.is_ptr) {
+            PANIC("TYPE_void has to be a pointer, void field is not allowed.\n");
+        }
+        void* field_ptr = (void*)(((usize)var) + field.offset);
+        void** var_ptr = field_ptr;
+        ptr__print(*var_ptr);
+        break;
+    }
     case TYPE_char: {
         void* field_ptr = (void*)(((usize)var) + field.offset);
         if (field.is_cstr) {

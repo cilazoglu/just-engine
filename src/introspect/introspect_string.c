@@ -189,6 +189,9 @@ void struct__sbappend(StringBuilder* sb, void* var, FieldInfo* fields, uint32 fi
     string_builder_append_cstr(sb, "{ ");
     for (uint32 i = 0; i < field_count; i++) {
         FieldInfo field = fields[i];
+        if (field.ignore) {
+            continue;
+        }
         string_builder_append_cstr(sb, field.fieldname);
         string_builder_append_cstr(sb, ": ");
         introspect_field_sbappend(sb, field, var);
@@ -202,6 +205,9 @@ void struct__pretty_sbappend(StringBuilder* sb, void* var, FieldInfo* fields, ui
     string_builder_append_cstr(sb, "{\n");
     for (uint32 i = 0; i < field_count; i++) {
         FieldInfo field = fields[i];
+        if (field.ignore) {
+            continue;
+        }
         sb_print_indent(sb, indent+1, indent_token);
         // TODO: think better way
         if (!field.is_discriminated_union) {
@@ -554,6 +560,15 @@ void introspect_field_sbappend(StringBuilder* sb, FieldInfo field, void* var) {
 
 void introspect_field_pretty_sbappend(StringBuilder* sb, FieldInfo field, void* var, uint32 indent, IndentToken indent_token) {
     switch (field.type) {
+    case TYPE_void: {
+        if (!field.is_ptr) {
+            PANIC("TYPE_void has to be a pointer, void field is not allowed.\n");
+        }
+        void* field_ptr = (void*)(((usize)var) + field.offset);
+        void** var_ptr = field_ptr;
+        ptr__sbappend(sb, *var_ptr);
+        break;
+    }
     case TYPE_char: {
         void* field_ptr = (void*)(((usize)var) + field.offset);
         if (field.is_cstr) {

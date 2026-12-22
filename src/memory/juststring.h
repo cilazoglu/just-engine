@@ -36,13 +36,13 @@ bool cstr_equals(const char* cstr1, const char* cstr2);
 
 introspect
 typedef struct {
-    Allocator allocator;
+    Allocator allocator ignore();
     usize count;
     usize capacity;
     union {
-        char* str;
-        char* cstr;
-    } mode_string(count);
+        char* str mode_string(count);
+        char* cstr mode_string(count);
+    };
 } String;
 
 introspect

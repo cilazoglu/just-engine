@@ -280,6 +280,7 @@ void* arena_alloc_aligned(ArenaAllocator* arena_allocator, MemoryLayout layout);
 #ifdef PRE_INTROSPECT_PASS
     #define introspect _introspect__just_to_make_sure_no_token_overlap__
     #define introspect_with(...) _introspect_with__just_to_make_sure_no_token_overlap__(__VA_ARGS__)
+    #define ignore(...) _ignore__just_to_make_sure_no_token_overlap__(__VA_ARGS__)
     #define alias(alias_type) _alias__just_to_make_sure_no_token_overlap__(alias_type)
     #define enum(...) _alias__just_to_make_sure_no_token_overlap__(uint32)
     #define union_header(...) _union_header__just_to_make_sure_no_token_overlap__(__VA_ARGS__)
@@ -291,7 +292,8 @@ void* arena_alloc_aligned(ArenaAllocator* arena_allocator, MemoryLayout layout);
     #define defines_invalid(...) _defines_invalid__just_to_make_sure_no_token_overlap__(__VA_ARGS__)
 #else
     #define introspect 
-    #define introspect_with(...) 
+    #define introspect_with(...)
+    #define ignore(...)
     #define alias(alias_type) 
     #define enum(...) 
     #define union_header(...) 
@@ -304,6 +306,7 @@ void* arena_alloc_aligned(ArenaAllocator* arena_allocator, MemoryLayout layout);
 
     #define _introspect__just_to_make_sure_no_token_overlap__ 
     #define _introspect_with__just_to_make_sure_no_token_overlap__(...) 
+    #define _ignore__just_to_make_sure_no_token_overlap__(...) 
     #define _alias__just_to_make_sure_no_token_overlap__(alias_type) 
     #define _union_header__just_to_make_sure_no_token_overlap__(...) 
     #define _mode_discriminated_union__just_to_make_sure_no_token_overlap__(discriminant_field_uint32) 
@@ -355,6 +358,8 @@ typedef struct FieldInfo {
     char* fieldname; // char* name;
     MemoryLayout layout;
     usize offset; // void* ptr;
+    // --
+    bool ignore;
     // --
     bool is_ptr;
     uint32 ptr_depth;

@@ -48,6 +48,7 @@ typedef enum {
     Token_cr_paren_close,
     // --
     Token__startblock__extension,
+    Token_introspect_extension_ignore,
     Token_introspect_extension_alias,
     Token_introspect_extension_union_header,
     Token_introspect_extension_mode_discriminated_union,
@@ -101,6 +102,7 @@ StaticStringToken field_parse_tokens__static[] = {
     (StaticStringToken) { .id = Token_cr_paren_open, .token = "{" },
     (StaticStringToken) { .id = Token_cr_paren_close, .token = "}" },
 
+    (StaticStringToken) { .id = Token_introspect_extension_ignore, .token = "_ignore__just_to_make_sure_no_token_overlap__" },
     (StaticStringToken) { .id = Token_introspect_extension_alias, .token = "_alias__just_to_make_sure_no_token_overlap__" },
     (StaticStringToken) { .id = Token_introspect_extension_union_header, .token = "_union_header__just_to_make_sure_no_token_overlap__" },
     (StaticStringToken) { .id = Token_introspect_extension_mode_discriminated_union, .token = "_mode_discriminated_union__just_to_make_sure_no_token_overlap__" },
@@ -121,6 +123,7 @@ typedef enum {
 
 typedef enum {
     FieldExtensionNone,
+    FieldExtension_ignore,
     FieldExtension_alias,
     FieldExtension_union_header,
     FieldExtension_mode_cstr,
@@ -130,6 +133,8 @@ typedef enum {
 } FieldExtensionType;
 
 typedef struct {
+    // --
+    bool ext_ignore;
     // --
     bool ext_alias;
     char* type_alias;
@@ -690,6 +695,40 @@ void compute_field_type(FieldInfoExt* field) {
     }
 }
 
+void set_reference_offsets(StructInfo* struct_info, FieldInfoExt* field) {
+    if (cstr_equals(field->field_info.fieldname, "cstr")) {
+        printf("mode_string(%hhu): [%s]\n", field->field_ext.ext_mode_string, field->field_ext.string_count_field);
+    }
+    char* find_field =
+        field->field_ext.ext_mode_dynarray ? field->field_ext.dynarray_count_field
+        : field->field_ext.ext_mode_string ? field->field_ext.string_count_field
+        : field->field_ext.ext_discriminated_union ? field->field_ext.discriminant_field
+        : NULL;
+    if (find_field != NULL) {
+        usize* set_ref_offset =
+            field->field_ext.ext_mode_dynarray ? &field->field_info.count_field_offset
+            : field->field_ext.ext_mode_string ? &field->field_info.count_field_offset
+            : field->field_ext.ext_discriminated_union ? &field->field_info.discriminant_field_offset
+            : NULL;
+        ASSERT(set_ref_offset != NULL);
+        for (usize rf = 0; rf < struct_info->count; rf++) {
+            FieldInfoExt* ref_field = &struct_info->fields[rf];
+            if (cstr_equals(ref_field->field_info.fieldname, find_field)) {
+                *set_ref_offset = ref_field->field_info.offset;
+                break;
+            }
+        }
+    }
+    if (field->is_union) {
+        UnionInfo* field_union_info = &field->union_info;
+        for (usize v = 0; v < field_union_info->count; v++) {
+            FieldInfoExt* variant = &field_union_info->variants[v];
+            JUST_LOG_INFO("-- setref union: %s.%s\n", struct_info->type_name.cstr, variant->field_info.fieldname);
+            set_reference_offsets(struct_info, variant);
+        }
+    }
+}
+
 void compute_structs() {
     // compute type
     for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
@@ -722,26 +761,29 @@ void compute_structs() {
         StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
         for (usize f = 0; f < struct_info->count; f++) {
             FieldInfoExt* field = &struct_info->fields[f];
-            char* find_field =
-                field->field_ext.ext_mode_dynarray ? field->field_ext.dynarray_count_field
-                : field->field_ext.ext_mode_string ? field->field_ext.string_count_field
-                : field->field_ext.ext_discriminated_union ? field->field_ext.discriminant_field
-                : NULL;
-            if (find_field != NULL) {
-                usize* set_ref_offset =
-                    field->field_ext.ext_mode_dynarray ? &field->field_info.count_field_offset
-                    : field->field_ext.ext_mode_string ? &field->field_info.count_field_offset
-                    : field->field_ext.ext_discriminated_union ? &field->field_info.discriminant_field_offset
-                    : NULL;
-                ASSERT(set_ref_offset != NULL);
-                for (usize rf = 0; rf < struct_info->count; rf++) {
-                    FieldInfoExt* ref_field = &struct_info->fields[rf];
-                    if (cstr_equals(ref_field->field_info.fieldname, find_field)) {
-                        *set_ref_offset = ref_field->field_info.offset;
-                        break;
-                    }
-                }
-            }
+            JUST_LOG_INFO("- setref struct: %s.%s\n", struct_info->type_name.cstr, field->field_info.fieldname);
+            set_reference_offsets(struct_info, field);
+
+            // char* find_field =
+            //     field->field_ext.ext_mode_dynarray ? field->field_ext.dynarray_count_field
+            //     : field->field_ext.ext_mode_string ? field->field_ext.string_count_field
+            //     : field->field_ext.ext_discriminated_union ? field->field_ext.discriminant_field
+            //     : NULL;
+            // if (find_field != NULL) {
+            //     usize* set_ref_offset =
+            //         field->field_ext.ext_mode_dynarray ? &field->field_info.count_field_offset
+            //         : field->field_ext.ext_mode_string ? &field->field_info.count_field_offset
+            //         : field->field_ext.ext_discriminated_union ? &field->field_info.discriminant_field_offset
+            //         : NULL;
+            //     ASSERT(set_ref_offset != NULL);
+            //     for (usize rf = 0; rf < struct_info->count; rf++) {
+            //         FieldInfoExt* ref_field = &struct_info->fields[rf];
+            //         if (cstr_equals(ref_field->field_info.fieldname, find_field)) {
+            //             *set_ref_offset = ref_field->field_info.offset;
+            //             break;
+            //         }
+            //     }
+            // }
         }
     }
 }
@@ -838,6 +880,12 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
             field_info->layout.alignment,
             field_info->offset
         );
+
+        if (field->field_ext.ext_ignore) {
+            string_builder_append_cstr(GEN,
+                "\t\t.ignore = true,\n"
+            );
+        }
 
         if (field->field_info.is_ptr) {
             string_builder_append_format(GEN,
@@ -1639,6 +1687,11 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
 
                 // break;
             // -- extensions --
+            case Token_introspect_extension_ignore:
+                field_ext.ext_ignore = true;
+                expect_token(tokens_iter, Token_paren_open);
+                expect_token(tokens_iter, Token_paren_close);
+                break;
             case Token_introspect_extension_alias:
                 field_ext.ext_alias = true;
                 expect_token(tokens_iter, Token_paren_open);

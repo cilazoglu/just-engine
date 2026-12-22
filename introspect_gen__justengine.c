@@ -177,11 +177,13 @@ FieldInfo String__union_0__variants[] = {
 		.type = TYPE_char, .typename = "char", .fieldname = "str",
 		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
 		.is_ptr = true, .ptr_depth = 1,
+		.is_string = true, .count_field_offset = 16,
 	},
 	{
 		.type = TYPE_char, .typename = "char", .fieldname = "cstr",
 		.layout = { .size = 8, .alignment = 8 }, .offset = 0,
 		.is_ptr = true, .ptr_depth = 1,
+		.is_string = true, .count_field_offset = 16,
 	},
 };
 
@@ -189,6 +191,7 @@ FieldInfo String__fields[] = {
 	{
 		.type = TYPE_struct, .typename = "Allocator", .fieldname = "allocator",
 		.layout = { .size = 16, .alignment = 8 }, .offset = 0,
+		.ignore = true,
 		.struct_type_info = &StructTypeInfo__Allocator, .field_count = ARRAY_LENGTH(Allocator__fields), .fields = Allocator__fields,
 	},
 	{
@@ -200,9 +203,8 @@ FieldInfo String__fields[] = {
 		.layout = { .size = 8, .alignment = 8 }, .offset = 24,
 	},
 	{
-		.type = TYPE_union, .typename = "union { char* str; char* cstr; }", .fieldname = "str",
+		.type = TYPE_union, .typename = "union { char* str _mode_string__just_to_make_sure_no_token_overlap__(count); char* cstr _mode_string__just_to_make_sure_no_token_overlap__(count); }", .fieldname = "str",
 		.layout = { .size = 8, .alignment = 8 }, .offset = 32,
-		.is_string = true, .count_field_offset = 16,
 		.is_named_union = false, .union_name = NULL, .union_header_variant = 0,
 		.variant_count = ARRAY_LENGTH(String__union_0__variants), .variants = String__union_0__variants,
 	},
