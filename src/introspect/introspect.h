@@ -73,6 +73,8 @@ typedef enum {
     TYPE_union,
 } Type;
 
+struct StructTypeInfo_s;
+
 typedef struct FieldInfo {
     Type type;
     char* typename; // char* type_str;
@@ -95,6 +97,7 @@ typedef struct FieldInfo {
     usize count_field_offset; // void* count_ptr;
     // --
     // usize struct_size; // -> .layout.size
+    struct StructTypeInfo_s* struct_type_info;
     uint32 field_count;
     struct FieldInfo* fields;
     // --
@@ -111,7 +114,7 @@ typedef struct FieldInfo {
     // --
 } FieldInfo;
 
-typedef struct {
+typedef struct StructTypeInfo_s {
     char* typename;
     MemoryLayout layout;
     usize field_count;

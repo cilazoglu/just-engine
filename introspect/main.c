@@ -233,6 +233,187 @@ bool already_introspected(String type_name) {
 }
 
 typedef struct {
+    String typename;
+    MemoryLayout layout;
+} IntrospectStructRecord;
+
+typedef struct {
+    usize count;
+    usize capacity;
+    IntrospectStructRecord* struct_records;
+} IntrospectStructDatabase;
+
+typedef struct {
+    String typename;
+} IntrospectEnumRecord;
+
+typedef struct {
+    usize count;
+    usize capacity;
+    IntrospectEnumRecord* enum_records;
+} IntrospectEnumDatabase;
+
+typedef struct {
+    StringList libnames;
+} IntrospectDatabaseMetadata;
+
+typedef struct {
+    IntrospectDatabaseMetadata metadata;
+    IntrospectStructDatabase struct_database;
+    IntrospectEnumDatabase enum_database;
+} IntrospectDatabase;
+
+IntrospectDatabase INTROSPECT_DATABASE = {0};
+
+bool parse_introspect_database(String content, IntrospectDatabase* set_db) {
+    StructTypeInfo db_type_info;
+    IntrospectDatabase db = {0};
+
+    StringView section_name;
+    StructTypeInfo config_section_type_info;
+    void* config_section = NULL;
+    
+    StringView lines = string_view_trimmed(string_as_view(content));
+    printf("-- parse_introspect_database --\n");
+    printf("-- start --\n");
+    while (lines.count != 0) {
+        StringViewPair split = string_view_split_on_first(lines, '\n');
+        StringView this_line = split.first;
+        lines = string_view_trimmed(split.second);
+        
+        printf("-\n");
+        println_string_view(this_line);
+        printf("(left: %llu)\n", lines.count);
+        printf("-\n");
+
+        StringView this_line_trimmed = string_view_trimmed(this_line);
+        if (this_line_trimmed.count == 0) {
+            continue;
+        }
+        if (this_line_trimmed.str[0] == '#') {
+            // section identifier
+            section_name = string_view_trimmed(string_view_chop_start(this_line_trimmed, 1));
+            config_section = (void*)1;
+
+            // FieldInfo* field_info = find_field(&db_type_info, section_name);
+            // if (field_info == NULL) {
+            //     // field not found
+            //     continue;
+            // }
+
+            // if (field_info->type == TYPE_struct) {
+            //     // cannot be section
+            //     return false;
+            // }
+
+            // config_section_type_info = *field_info->struct_type_info;
+            // void* section_field_ptr = (void*)((usize)(&db) + field_info->offset);
+            // config_section = section_field_ptr;
+        }
+        else {
+            // if (config_section == NULL) {
+            //     //  no defined config section found yet
+            //     continue;
+            // }
+
+            if (svcs_equals(section_name, "metadata")) {
+                String libname = string_from_view(this_line_trimmed);
+                dynarray_push_back(db.metadata.libnames, .items, libname);
+            }
+            else if (svcs_equals(section_name, "struct_database")) {
+                StringViewPair this_line_split = string_view_split_on_first(this_line_trimmed, ':');
+                StringView field_name = string_view_trimmed(this_line_split.first);
+                StringView field_value = string_view_trimmed(this_line_split.second);
+
+                StringViewPair field_value_split = string_view_split_on_first(field_value, ',');
+                StringView field_value_size = string_view_trimmed(field_value_split.first);
+                StringView field_value_alignment = string_view_trimmed(field_value_split.second);
+
+                IntrospectStructRecord record = {0};
+                record.typename = string_from_view(field_name);
+
+                printf("=\n");
+                println_string_view(field_name);
+                println_string_view(field_value);
+                println_string_view(field_value_size);
+                println_string_view(field_value_alignment);
+                printf("=\n");
+                
+                bool success = false;
+                string_view_use_as_cstr(field_value_size, char* size_str, ({
+                    success = (1 == sscanf(size_str, "%llu", &record.layout.size));
+                }));
+                if (!success) {
+                    PANIC("Fail: in parse_introspect_database\n");
+                    return false;
+                }
+
+                string_view_use_as_cstr(field_value_alignment, char* alignment_str, ({
+                    success = (1 == sscanf(alignment_str, "%llu", &record.layout.alignment));
+                }));
+                if (!success) {
+                    PANIC("Fail: in parse_introspect_database\n");
+                    return false;
+                }
+
+                dynarray_push_back(db.struct_database, .struct_records, record);
+            }
+        }
+    }
+    printf("-- end --\n");
+
+    *set_db = db;
+    return true;
+}
+
+bool add_introspect_database(String path) {
+    WatchedFile wfile = {0};
+    wfile.watcher.path = path;
+    bool s = watched_file_content_refresh(&wfile);
+
+    String content = string_new();
+    string_nappend_cstr(&content, (char*)wfile.content.bytes, wfile.content.count);
+
+    printf("(%hhd) content bytes: %llu (<0x%p>)\n", s, wfile.content.count, wfile.content.bytes);
+    println_string(content);
+
+    IntrospectDatabase db = {0};
+    printf("start parse\n");
+    bool success = parse_introspect_database(content, &db);
+    std_free(wfile.content.bytes);
+
+    printf("(%d) db: %llu, %llu, <0x%p>\n", success, db.struct_database.count, db.struct_database.capacity, db.struct_database.struct_records);
+    if (success) {
+        // merge introspect database
+        for (usize i = 0; i < db.metadata.libnames.count; i++) {
+            String db_libname = db.metadata.libnames.items[i];
+            dynarray_push_back(INTROSPECT_DATABASE.metadata.libnames, .items, db_libname);
+        }
+        for (usize i = 0; i < db.struct_database.count; i++) {
+            IntrospectStructRecord record = db.struct_database.struct_records[i];
+            dynarray_push_back(INTROSPECT_DATABASE.struct_database, .struct_records, record);
+        }
+    }
+    else {
+        PANIC("Fail: parse_introspect_database\n");
+    }
+
+    return success;
+}
+
+bool db_get_struct_by_type(String typename, IntrospectStructRecord** set_record) {
+    for (usize i = 0; i < INTROSPECT_DATABASE.struct_database.count; i++) {
+        IntrospectStructRecord* record = &INTROSPECT_DATABASE.struct_database.struct_records[i];
+        println_string(record->typename);
+        if (ss_equals(record->typename, typename)) {
+            *set_record = record;
+            return true;
+        }
+    }
+    return false;
+}
+
+typedef struct {
     char* name;
     Type type;
 } TypeNameMapping;
@@ -399,12 +580,18 @@ MemoryLayout get_struct_layout(FieldInfoExt* field_info_ext) {
     ASSERT(field_info_ext->field_info.type == TYPE_struct);
 
     FieldInfo* field_info = &field_info_ext->field_info;
+    String typename = string_from_cstr(field_info->typename);
 
     StructInfo* referenced_struct = NULL;
-    bool found = get_struct_by_type(string_from_cstr(field_info->typename), &referenced_struct);
+    bool found = get_struct_by_type(typename, &referenced_struct);
 
     if (!found) {
-        PANIC("Struct definition not found: %s\n", field_info->typename);
+        IntrospectStructRecord* struct_record = NULL;
+        bool db_found = db_get_struct_by_type(typename, &struct_record);
+        if (!db_found) {
+            PANIC("Struct definition not found: %s\n", field_info->typename);
+        }
+        return struct_record->layout;
     }
     if (!referenced_struct->computed) {
         computefill_struct_layout(referenced_struct);
@@ -695,7 +882,8 @@ void write_introspect_fieldinfo_array(StringBuilder* GEN, String name, String ba
 
         if (field_type_enum == TYPE_struct) {
             string_builder_append_format(GEN,
-                "\t\t.field_count = ARRAY_LENGTH(%s__fields), .fields = %s__fields,\n",
+                "\t\t.struct_type_info = &StructTypeInfo__%s, .field_count = ARRAY_LENGTH(%s__fields), .fields = %s__fields,\n",
+                field->field_info.typename,
                 field->field_info.typename,
                 field->field_info.typename
             );
@@ -871,6 +1059,32 @@ void write_introspect_structtypeinfo_impl(StringBuilder* GEN, StructInfo* struct
     string_builder_append_format(GEN, "\t.field_count = ARRAY_LENGTH(%s__fields),\n", struct_info->type_name.cstr);
     string_builder_append_format(GEN, "\t.fields = %s__fields,\n", struct_info->type_name.cstr);
     string_builder_append_cstr(GEN, "};\n\n");
+}
+
+void write_intropsect_structtypeinfo_general_header(StringBuilder* GEN, String libname) {
+    string_builder_append_format(GEN,
+        "bool %s__get_structtypeinfo(char* typename, StructTypeInfo* set_type_info);\n",
+        libname.cstr
+    );
+    string_builder_append_cstr(GEN, "\n");
+}
+
+void write_intropsect_structtypeinfo_general_impl(StringBuilder* GEN, String libname) {
+    string_builder_append_format(GEN,
+        "bool %s__get_structtypeinfo(char* typename, StructTypeInfo* set_type_info) {\n",
+        libname.cstr
+    );
+    for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+        StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+        string_builder_append_format(GEN,
+            "\tif (cstr_equals(typename, \"%s\")) { *set_type_info = structtypeinfo(%s); return true; }\n",
+            struct_info->type_name.cstr, struct_info->type_name.cstr
+        );
+    }
+    string_builder_append_cstr(GEN,
+        "\treturn false;\n"
+    );
+    string_builder_append_cstr(GEN, "}\n\n");
 }
 
 // #define ENUM_INVALID__HeroStance -1
@@ -1073,7 +1287,13 @@ IntrospectGenPair gen_introspect_file(String libname) {
 
         string_builder_append_cstr(GEN, "#pragma once\n\n");
         string_builder_append_cstr(GEN, "#ifndef PRE_INTROSPECT_PASS\n\n");
-        string_builder_append_cstr(GEN, "#include \"justengine.h\"\n\n");
+        string_builder_append_cstr(GEN, "#include \"justengine.h\"\n");
+
+        for (usize i = 0; i < INTROSPECT_DATABASE.metadata.libnames.count; i++) {
+            String db_libname = INTROSPECT_DATABASE.metadata.libnames.items[i];
+            string_builder_append_format(GEN, "#include \"introspect_gen__%s.h\"\n", db_libname.cstr);
+        }
+        string_builder_append_cstr(GEN, "\n");
     
         for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
@@ -1085,6 +1305,9 @@ IntrospectGenPair gen_introspect_file(String libname) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
             write_introspect_structtypeinfo_header(GEN, struct_info, true);
         }
+        string_builder_append_cstr(GEN, "\n");
+
+        write_intropsect_structtypeinfo_general_header(GEN, libname);
         string_builder_append_cstr(GEN, "\n");
 
         for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
@@ -1105,6 +1328,12 @@ IntrospectGenPair gen_introspect_file(String libname) {
         StringBuilder* GEN = &GEN_IMPL;
 
         string_builder_append_cstr(GEN, "#include \"justengine.h\"\n\n");
+
+        for (usize i = 0; i < INTROSPECT_DATABASE.metadata.libnames.count; i++) {
+            String db_libname = INTROSPECT_DATABASE.metadata.libnames.items[i];
+            string_builder_append_format(GEN, "#include \"introspect_gen__%s.h\"\n", db_libname.cstr);
+        }
+        string_builder_append_cstr(GEN, "\n");
     
         // header
 
@@ -1118,6 +1347,9 @@ IntrospectGenPair gen_introspect_file(String libname) {
             StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
             write_introspect_structtypeinfo_header(GEN, struct_info, false);
         }
+        string_builder_append_cstr(GEN, "\n");
+
+        write_intropsect_structtypeinfo_general_header(GEN, libname);
         string_builder_append_cstr(GEN, "\n");
 
         for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
@@ -1143,6 +1375,9 @@ IntrospectGenPair gen_introspect_file(String libname) {
         }
         string_builder_append_cstr(GEN, "\n");
 
+        write_intropsect_structtypeinfo_general_impl(GEN, libname);
+        string_builder_append_cstr(GEN, "\n");
+
         for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
             EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
             write_introspect_enum_impl(GEN, enum_info);
@@ -1158,67 +1393,34 @@ IntrospectGenPair gen_introspect_file(String libname) {
         .header = GEN_HEADER,
         .impl = GEN_IMPL,
     };
+}
 
-    // string_builder_append_cstr(
-    //     &GEN,
-    //     "/**\n"
-    //     " * !! IMPORTANT !!\n"
-    //     " * IMPORT THIS HEADER AFTER THESE DEFINITONS\n"
-    // );
-    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-    //     string_builder_append_format(
-    //         &GEN,
-    //         " * - %s\n",
-    //         struct_info->type_name.cstr
-    //     );
-    // }
-    // for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
-    //     EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
-    //     string_builder_append_format(
-    //         &GEN,
-    //         " * - %s\n",
-    //         enum_info->type_name.cstr
-    //     );
-    // }
-    // string_builder_append_cstr(
-    //     &GEN,
-    //     "*/\n\n"
-    // );
+StringBuilder gen_introspect_database(String libname) {
+    StringBuilder GEN_DB = string_builder_new();
 
-    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-    //     string_builder_append_format(&GEN, "static FieldInfo %s__fields[%llu];\n", struct_info->type_name.cstr, struct_info->count);
-    // }
-    // string_builder_append_cstr(&GEN, "\n");
+    {
+        StringBuilder* GEN = &GEN_DB;
 
-    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-    //     write_introspect(&GEN, struct_info);
-    // }
-    // string_builder_append_cstr(&GEN, "\n");
+        string_builder_append_cstr(GEN, "# metadata\n");
+        string_builder_append_format(GEN, "%s\n", libname.cstr);
+        for (usize i = 0; i < INTROSPECT_DATABASE.metadata.libnames.count; i++) {
+            String db_libname = INTROSPECT_DATABASE.metadata.libnames.items[i];
+            string_builder_append_format(GEN, "%s\n", db_libname.cstr);
+        }
+        string_builder_append_cstr(GEN, "\n");
 
-    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-    //     write_introspect_structtypeinfo(&GEN, struct_info);
-    // }
-    // string_builder_append_cstr(&GEN, "\n");
+        string_builder_append_cstr(GEN, "# struct_database\n");
+        for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
+            StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
+            string_builder_append_format(GEN,
+                "%s:%llu,%llu\n",
+                struct_info->type_name.cstr, struct_info->layout.size, struct_info->layout.alignment
+            );
+        }
+        string_builder_append_cstr(GEN, "\n");
+    }
 
-    // for (usize i = 0; i < INTROSPECTED_STRUCTS.count; i++) {
-    //     StructInfo* struct_info = &INTROSPECTED_STRUCTS.structs[i];
-    //     string_builder_append_format(&GEN, "__IMPL_____generate_print_functions(%s);\n", struct_info->type_name.cstr);
-    // }
-    // string_builder_append_cstr(&GEN, "\n");
-
-    // for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
-    //     EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
-    //     write_introspect_enum(&GEN, enum_info);
-    // }
-    // string_builder_append_cstr(&GEN, "\n");
-    
-    // string_builder_append_cstr(&GEN, "#endif\n\n");
-
-    // return build_string(&GEN);
+    return GEN_DB;
 }
 
 // typedef struct {
@@ -1755,7 +1957,7 @@ EnumMemberInfo parse_enum_member(StringTokensIter* tokens_iter, StringTokenOut t
             if (enum_value.count != 0) {
                 enum_member_info.value = string_from_view(enum_value).cstr;
                 enum_member_info.iota = false;
-                expect_token(tokens_iter, Token_comma);
+                // expect_token(tokens_iter, Token_comma);
                 goto ENUM_MEMBER_PARSE_END;
             }
             break;
@@ -2471,8 +2673,8 @@ void files_in_directory_recursive(String path, FileEntryList* file_entries) {
                 StringView ext = string_split_on_last(filename, '.').second;
                 
                 bool include_by_ext =
-                    svcs_equals(ext, ".c")
-                    || svcs_equals(ext, ".h");
+                    svcs_equals(ext, "c")
+                    || svcs_equals(ext, "h");
 
                 if (include_by_ext) {
                     FileEntry file_entry = {
@@ -2525,9 +2727,9 @@ typedef struct {
 int main(int argc, char* argv[]) {
     uint32 argc_self = 1;
     uint32 argc_known = 3;
-    uint32 argc_until_includes = argc_self + argc_known;
+    uint32 argc_left = argc_self + argc_known;
 
-    if (argc <= argc_until_includes) {
+    if (argc <= argc_left) {
         PANIC("Please input [root directory for scanning] [root directory for output] [output lib name]\n");
     }
     
@@ -2539,6 +2741,8 @@ int main(int argc, char* argv[]) {
     string_append_format(genoutput_header_path, "%s/introspect_gen__%s.h", arg__genroot_path.cstr, arg__genlibname.cstr);
     String genoutput_impl_path = string_new();
     string_append_format(genoutput_impl_path, "%s/introspect_gen__%s.c", arg__genroot_path.cstr, arg__genlibname.cstr);
+    String genoutput_db_path = string_new();
+    string_append_format(genoutput_db_path, "%s/introspect_gen__%s.db", arg__genroot_path.cstr, arg__genlibname.cstr);
 
     println_string(arg__scanroot_path);
     println_string(arg__genroot_path);
@@ -2546,13 +2750,53 @@ int main(int argc, char* argv[]) {
     
     println_string(genoutput_header_path);
     println_string(genoutput_impl_path);
+    println_string(genoutput_db_path);
 
+    bool on_db_section = false;
+    StringList db_paths = {0};
     StringList include_paths = {0};
-    dynarray_reserve(include_paths, .items, argc - argc_until_includes);
-    for (uint32 i = argc_until_includes; i < argc; i++) {
-        String include_path = string_from_cstr(argv[i]);
-        dynarray_push_back(include_paths, .items, include_path);
+    for (uint32 i = argc_left; i < argc; i++) {
+        String arg = string_from_cstr(argv[i]);
+        println_string(arg);
+        if (scs_equals(arg, "--start-db")) {
+            on_db_section = true;
+        }
+        else if (scs_equals(arg, "--end-db")) {
+            on_db_section = false;
+        }
+        else {
+            if (on_db_section) {
+                dynarray_push_back(db_paths, .items, arg);
+            }
+            else {
+                dynarray_push_back(include_paths, .items, arg);
+            }
+        }
     }
+
+    for (usize i = 0; i < db_paths.count; i++) {
+        println_string(db_paths.items[i]);
+        add_introspect_database(db_paths.items[i]);
+    }
+
+    printf("-- DB --\n");
+    printf("metadata\n");
+    for (usize i = 0; i < INTROSPECT_DATABASE.metadata.libnames.count; i++) {
+        String db_libname = INTROSPECT_DATABASE.metadata.libnames.items[i];
+        printf(
+            "%s\n",
+            db_libname.cstr
+        );
+    }
+    printf("structs\n");
+    for (usize i = 0; i < INTROSPECT_DATABASE.struct_database.count; i++) {
+        IntrospectStructRecord* record = &INTROSPECT_DATABASE.struct_database.struct_records[i];
+        printf(
+            "%s: %llu, %llu\n",
+            record->typename.cstr, record->layout.size, record->layout.alignment
+        );
+    }
+    printf("-- DB --\n");
 
     SCANROOT = clone_string(arg__scanroot_path);
     add_as_excluded_file(genoutput_header_path);
@@ -2681,6 +2925,23 @@ int main(int argc, char* argv[]) {
     {
         char* filename = genoutput_impl_path.cstr;
         StringBuilder* content = &int_gen.impl;
+
+        FILE* file = fopen(filename, "w+");
+        if (file == NULL) {
+            PANIC("Error opening output impl file\n");
+        }
+        StringBuilderNode* node = content->head;
+        while (node != NULL) {
+            fputs(node->str, file);
+            node = node->next;
+        }
+        fclose(file);
+    }
+
+    StringBuilder db_gen = gen_introspect_database(arg__genlibname);
+    {
+        char* filename = genoutput_db_path.cstr;
+        StringBuilder* content = &db_gen;
 
         FILE* file = fopen(filename, "w+");
         if (file == NULL) {

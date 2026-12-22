@@ -305,6 +305,20 @@ StringView string_view_slice_view(StringView string_view, usize start, usize cou
     };
 }
 
+StringView string_view_chop_start(StringView string_view, usize count) {
+    return (StringView) {
+        .count = (count <= string_view.count) ? string_view.count - count : 0,
+        .str = string_view.str + count,
+    };
+}
+
+StringView string_view_chop_end(StringView string_view, usize count) {
+    return (StringView) {
+        .count = (count <= string_view.count) ? string_view.count - count : 0,
+        .str = string_view.str,
+    };
+}
+
 bool string_find_first(String string, char ch, usize* index) {
     for (usize i = 0; i < string.count; i++) {
         if (string.str[i] == ch) {
@@ -363,7 +377,13 @@ StringViewPair string_split_at(String string, usize index) {
 StringViewPair string_split_on_first(String string, char ch) {
     usize index;
     if (string_find_first(string, ch, &index)) {
-        return string_split_at(string, index);
+        StringViewPair split = string_split_at(string, index);
+        printf("split.second before: ");
+        println_string_view(split.second);
+        split.second = string_view_chop_start(split.second, 1);
+        printf("split.second after: ");
+        println_string_view(split.second);
+        return split;
     }
     else {
         return string_split_at(string, string.count);
@@ -373,7 +393,9 @@ StringViewPair string_split_on_first(String string, char ch) {
 StringViewPair string_split_on_last(String string, char ch) {
     usize index;
     if (string_find_last(string, ch, &index)) {
-        return string_split_at(string, index);
+        StringViewPair split = string_split_at(string, index);
+        split.second = string_view_chop_start(split.second, 1);
+        return split;
     }
     else {
         return string_split_at(string, string.count);
@@ -390,7 +412,9 @@ StringViewPair string_view_split_at(StringView string_view, usize index) {
 StringViewPair string_view_split_on_first(StringView string_view, char ch) {
     usize index;
     if (string_view_find_first(string_view, ch, &index)) {
-        return string_view_split_at(string_view, index);
+        StringViewPair split = string_view_split_at(string_view, index);
+        split.second = string_view_chop_start(split.second, 1);
+        return split;
     }
     else {
         return string_view_split_at(string_view, string_view.count);
@@ -400,7 +424,9 @@ StringViewPair string_view_split_on_first(StringView string_view, char ch) {
 StringViewPair string_view_split_on_last(StringView string_view, char ch) {
     usize index;
     if (string_view_find_last(string_view, ch, &index)) {
-        return string_view_split_at(string_view, index);
+        StringViewPair split = string_view_split_at(string_view, index);
+        split.second = string_view_chop_start(split.second, 1);
+        return split;
     }
     else {
         return string_view_split_at(string_view, string_view.count);

@@ -34,6 +34,9 @@ extern StructTypeInfo StructTypeInfo__AABBCollider;
 extern StructTypeInfo StructTypeInfo__AABBColliderSet;
 extern StructTypeInfo StructTypeInfo__JustClay_PointerState;
 
+bool justengine__get_structtypeinfo(char* typename, StructTypeInfo* set_type_info);
+
+
 
 bool justengine__get_enum_name(char* typename, uint32 val, char** set_name);
 bool justengine__get_enum_value(char* typename, char* name, uint32* set_val);

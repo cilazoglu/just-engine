@@ -1,0 +1,19 @@
+# metadata
+justengine
+
+# struct_database
+URectSize:8,4
+StepTimer:16,4
+SpriteSheetAnimationState:64,8
+AllocatorFns:24,8
+Allocator:16,8
+String:40,8
+StringView:16,8
+StringPair:80,8
+StringViewPair:32,8
+StringList:24,8
+StringViewList:24,8
+AABBCollider:16,4
+AABBColliderSet:40,8
+JustClay_PointerState:7,1
+

@@ -231,8 +231,8 @@ String struct_array__pretty_tostring_in(Allocator allocator, void* arr, usize co
 #define ENUM_NAME(Enum) ENUM_NAME__##Enum
 #define ENUM_VALUE(Enum) ENUM_VALUE__##Enum
 
-#define GET_ANUM_NAME(libname) libname##__gen_enum_name
-#define GET_ANUM_VALUE(libname) libname##__gen_enum_value
+#define GET_ENUM_NAME(libname) libname##__gen_enum_name
+#define GET_ENUM_VALUE(libname) libname##__gen_enum_value
 
 // -----
 

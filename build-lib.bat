@@ -89,6 +89,7 @@ if defined ARG_WITH_INTROSPECT (
 
 @echo off
 echo A | xcopy /q introspect_gen__justengine.h %LIB_DIR%\include\   >nul 2>&1
+echo A | xcopy /q introspect_gen__justengine.db %LIB_DIR%\conf\     >nul 2>&1
 
 call build introspect_gen__justengine.c --compile --out introspect_gen__justengine.o
 @REM ar -rcs libjustintrospect.a introspect_gen__justengine.o

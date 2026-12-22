@@ -6,7 +6,7 @@
 
 bool file_watcher_poll_changes(FileWatcher* file_watcher, bool* set_changed) {
     FileAttributes new_file_attributes;
-    if (get_file_attributes(file_watcher->path.cstr, &new_file_attributes)) {
+    if (!get_file_attributes(file_watcher->path.cstr, &new_file_attributes)) {
         return false;
     }
 
@@ -19,12 +19,11 @@ bool file_watcher_poll_changes(FileWatcher* file_watcher, bool* set_changed) {
 }
 
 bool watched_file_content_refresh(WatchedFile* watched_file) {
-    bool is_changed = false;
-    if (!file_watcher_poll_changes(&watched_file->watcher, &is_changed)) {
+    if (!file_watcher_poll_changes(&watched_file->watcher, &watched_file->is_changed)) {
         return false;
     }
 
-    if (is_changed) {
+    if (watched_file->is_changed) {
         FILE* file = fopen(watched_file->watcher.path.cstr, "rb");
         if (file == NULL) {
             return false;
@@ -47,5 +46,12 @@ bool watched_file_content_refresh(WatchedFile* watched_file) {
         watched_file->content.count = read_count;
         fclose(file);
     }
+
     return true;
+}
+
+bool watched_file_is_changed(WatchedFile* watched_file) {
+    bool is_changed = watched_file->is_changed;
+    watched_file->is_changed = false;
+    return is_changed;
 }

@@ -145,6 +145,8 @@ String new_string_merged(String s1, String s2);
 StringView string_as_view(String string);
 StringView string_slice_view(String string, usize start, usize count);
 StringView string_view_slice_view(StringView string_view, usize start, usize count);
+StringView string_view_chop_start(StringView string_view, usize count);
+StringView string_view_chop_end(StringView string_view, usize count);
 
 bool string_find_first(String string, char ch, usize* index);
 bool string_find_last(String string, char ch, usize* index);

@@ -21,6 +21,8 @@ typedef struct {
 typedef struct {
     FileWatcher watcher;
     FileContent content;
+    bool is_changed;
 } WatchedFile;
 
 bool watched_file_content_refresh(WatchedFile* watched_file);
+bool watched_file_is_changed(WatchedFile* watched_file);

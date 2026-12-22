@@ -1,5 +1,6 @@
 #include "justengine.h"
 
+
 FieldInfo URectSize__fields[2];
 FieldInfo StepTimer__fields[4];
 FieldInfo SpriteSheetAnimationState__fields[10];
@@ -29,6 +30,9 @@ StructTypeInfo StructTypeInfo__StringViewList;
 StructTypeInfo StructTypeInfo__AABBCollider;
 StructTypeInfo StructTypeInfo__AABBColliderSet;
 StructTypeInfo StructTypeInfo__JustClay_PointerState;
+
+bool justengine__get_structtypeinfo(char* typename, StructTypeInfo* set_type_info);
+
 
 
 bool justengine__get_enum_name(char* typename, uint32 val, char** set_name);
@@ -95,12 +99,12 @@ FieldInfo SpriteSheetAnimationState__fields[] = {
 	{
 		.type = TYPE_struct, .typename = "URectSize", .fieldname = "texture_offset",
 		.layout = { .size = 8, .alignment = 4 }, .offset = 0,
-		.field_count = ARRAY_LENGTH(URectSize__fields), .fields = URectSize__fields,
+		.struct_type_info = &StructTypeInfo__URectSize, .field_count = ARRAY_LENGTH(URectSize__fields), .fields = URectSize__fields,
 	},
 	{
 		.type = TYPE_struct, .typename = "URectSize", .fieldname = "sprite_size",
 		.layout = { .size = 8, .alignment = 4 }, .offset = 8,
-		.field_count = ARRAY_LENGTH(URectSize__fields), .fields = URectSize__fields,
+		.struct_type_info = &StructTypeInfo__URectSize, .field_count = ARRAY_LENGTH(URectSize__fields), .fields = URectSize__fields,
 	},
 	{
 		.type = TYPE_uint32, .typename = "uint32", .fieldname = "rows",
@@ -121,13 +125,13 @@ FieldInfo SpriteSheetAnimationState__fields[] = {
 	{
 		.type = TYPE_struct, .typename = "StepTimer", .fieldname = "timer",
 		.layout = { .size = 16, .alignment = 4 }, .offset = 32,
-		.field_count = ARRAY_LENGTH(StepTimer__fields), .fields = StepTimer__fields,
+		.struct_type_info = &StructTypeInfo__StepTimer, .field_count = ARRAY_LENGTH(StepTimer__fields), .fields = StepTimer__fields,
 	},
 	{
 		.type = TYPE_struct, .typename = "StepTimer", .fieldname = "timers",
 		.layout = { .size = 8, .alignment = 8 }, .offset = 48,
 		.is_ptr = true, .ptr_depth = 1,
-		.field_count = ARRAY_LENGTH(StepTimer__fields), .fields = StepTimer__fields,
+		.struct_type_info = &StructTypeInfo__StepTimer, .field_count = ARRAY_LENGTH(StepTimer__fields), .fields = StepTimer__fields,
 	},
 	{
 		.type = TYPE_uint32, .typename = "uint32", .fieldname = "current_frame",
@@ -164,7 +168,7 @@ FieldInfo Allocator__fields[] = {
 		.type = TYPE_struct, .typename = "AllocatorFns", .fieldname = "vtable_ptr",
 		.layout = { .size = 8, .alignment = 8 }, .offset = 8,
 		.is_ptr = true, .ptr_depth = 1,
-		.field_count = ARRAY_LENGTH(AllocatorFns__fields), .fields = AllocatorFns__fields,
+		.struct_type_info = &StructTypeInfo__AllocatorFns, .field_count = ARRAY_LENGTH(AllocatorFns__fields), .fields = AllocatorFns__fields,
 	},
 };
 
@@ -185,7 +189,7 @@ FieldInfo String__fields[] = {
 	{
 		.type = TYPE_struct, .typename = "Allocator", .fieldname = "allocator",
 		.layout = { .size = 16, .alignment = 8 }, .offset = 0,
-		.field_count = ARRAY_LENGTH(Allocator__fields), .fields = Allocator__fields,
+		.struct_type_info = &StructTypeInfo__Allocator, .field_count = ARRAY_LENGTH(Allocator__fields), .fields = Allocator__fields,
 	},
 	{
 		.type = TYPE_usize, .typename = "usize", .fieldname = "count",
@@ -221,12 +225,12 @@ FieldInfo StringPair__fields[] = {
 	{
 		.type = TYPE_struct, .typename = "String", .fieldname = "first",
 		.layout = { .size = 40, .alignment = 8 }, .offset = 0,
-		.field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
+		.struct_type_info = &StructTypeInfo__String, .field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
 	},
 	{
 		.type = TYPE_struct, .typename = "String", .fieldname = "second",
 		.layout = { .size = 40, .alignment = 8 }, .offset = 40,
-		.field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
+		.struct_type_info = &StructTypeInfo__String, .field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
 	},
 };
 
@@ -234,12 +238,12 @@ FieldInfo StringViewPair__fields[] = {
 	{
 		.type = TYPE_struct, .typename = "StringView", .fieldname = "first",
 		.layout = { .size = 16, .alignment = 8 }, .offset = 0,
-		.field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
+		.struct_type_info = &StructTypeInfo__StringView, .field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
 	},
 	{
 		.type = TYPE_struct, .typename = "StringView", .fieldname = "second",
 		.layout = { .size = 16, .alignment = 8 }, .offset = 16,
-		.field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
+		.struct_type_info = &StructTypeInfo__StringView, .field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
 	},
 };
 
@@ -257,7 +261,7 @@ FieldInfo StringList__fields[] = {
 		.layout = { .size = 8, .alignment = 8 }, .offset = 16,
 		.is_ptr = true, .ptr_depth = 1,
 		.is_dynarray = true, .count_field_offset = 0,
-		.field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
+		.struct_type_info = &StructTypeInfo__String, .field_count = ARRAY_LENGTH(String__fields), .fields = String__fields,
 	},
 };
 
@@ -275,7 +279,7 @@ FieldInfo StringViewList__fields[] = {
 		.layout = { .size = 8, .alignment = 8 }, .offset = 16,
 		.is_ptr = true, .ptr_depth = 1,
 		.is_dynarray = true, .count_field_offset = 0,
-		.field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
+		.struct_type_info = &StructTypeInfo__StringView, .field_count = ARRAY_LENGTH(StringView__fields), .fields = StringView__fields,
 	},
 };
 
@@ -310,14 +314,14 @@ FieldInfo AABBColliderSet__fields[] = {
 	{
 		.type = TYPE_struct, .typename = "AABBCollider", .fieldname = "bounding_box",
 		.layout = { .size = 16, .alignment = 4 }, .offset = 16,
-		.field_count = ARRAY_LENGTH(AABBCollider__fields), .fields = AABBCollider__fields,
+		.struct_type_info = &StructTypeInfo__AABBCollider, .field_count = ARRAY_LENGTH(AABBCollider__fields), .fields = AABBCollider__fields,
 	},
 	{
 		.type = TYPE_struct, .typename = "AABBCollider", .fieldname = "colliders",
 		.layout = { .size = 8, .alignment = 8 }, .offset = 32,
 		.is_ptr = true, .ptr_depth = 1,
 		.is_dynarray = true, .count_field_offset = 0,
-		.field_count = ARRAY_LENGTH(AABBCollider__fields), .fields = AABBCollider__fields,
+		.struct_type_info = &StructTypeInfo__AABBCollider, .field_count = ARRAY_LENGTH(AABBCollider__fields), .fields = AABBCollider__fields,
 	},
 };
 
@@ -450,6 +454,25 @@ StructTypeInfo StructTypeInfo__JustClay_PointerState = {
 	.field_count = ARRAY_LENGTH(JustClay_PointerState__fields),
 	.fields = JustClay_PointerState__fields,
 };
+
+
+bool justengine__get_structtypeinfo(char* typename, StructTypeInfo* set_type_info) {
+	if (cstr_equals(typename, "URectSize")) { *set_type_info = structtypeinfo(URectSize); return true; }
+	if (cstr_equals(typename, "StepTimer")) { *set_type_info = structtypeinfo(StepTimer); return true; }
+	if (cstr_equals(typename, "SpriteSheetAnimationState")) { *set_type_info = structtypeinfo(SpriteSheetAnimationState); return true; }
+	if (cstr_equals(typename, "AllocatorFns")) { *set_type_info = structtypeinfo(AllocatorFns); return true; }
+	if (cstr_equals(typename, "Allocator")) { *set_type_info = structtypeinfo(Allocator); return true; }
+	if (cstr_equals(typename, "String")) { *set_type_info = structtypeinfo(String); return true; }
+	if (cstr_equals(typename, "StringView")) { *set_type_info = structtypeinfo(StringView); return true; }
+	if (cstr_equals(typename, "StringPair")) { *set_type_info = structtypeinfo(StringPair); return true; }
+	if (cstr_equals(typename, "StringViewPair")) { *set_type_info = structtypeinfo(StringViewPair); return true; }
+	if (cstr_equals(typename, "StringList")) { *set_type_info = structtypeinfo(StringList); return true; }
+	if (cstr_equals(typename, "StringViewList")) { *set_type_info = structtypeinfo(StringViewList); return true; }
+	if (cstr_equals(typename, "AABBCollider")) { *set_type_info = structtypeinfo(AABBCollider); return true; }
+	if (cstr_equals(typename, "AABBColliderSet")) { *set_type_info = structtypeinfo(AABBColliderSet); return true; }
+	if (cstr_equals(typename, "JustClay_PointerState")) { *set_type_info = structtypeinfo(JustClay_PointerState); return true; }
+	return false;
+}
 
 
 

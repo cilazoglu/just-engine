@@ -347,6 +347,8 @@ typedef enum {
     TYPE_union,
 } Type;
 
+struct StructTypeInfo_s;
+
 typedef struct FieldInfo {
     Type type;
     char* typename; // char* type_str;
@@ -369,6 +371,7 @@ typedef struct FieldInfo {
     usize count_field_offset; // void* count_ptr;
     // --
     // usize struct_size; // -> .layout.size
+    struct StructTypeInfo_s* struct_type_info;
     uint32 field_count;
     struct FieldInfo* fields;
     // --
@@ -385,7 +388,7 @@ typedef struct FieldInfo {
     // --
 } FieldInfo;
 
-typedef struct {
+typedef struct StructTypeInfo_s {
     char* typename;
     MemoryLayout layout;
     usize field_count;
@@ -1694,6 +1697,9 @@ StringView string_as_view(String string);
 StringView string_slice_view(String string, usize start, usize count);
 StringView string_view_slice_view(StringView string_view, usize start, usize count);
 
+StringView string_view_chop_start(StringView string_view, usize count);
+StringView string_view_chop_end(StringView string_view, usize count);
+
 bool string_find_first(String string, char ch, usize* index);
 bool string_find_last(String string, char ch, usize* index);
 bool string_view_find_first(StringView string_view, char ch, usize* index);
@@ -1906,6 +1912,59 @@ bool Stack_usize__stack_pop(Stack_usize* s, usize* set_item);
 // TODO: InfiniteStack
 
 #endif // __HEADER_MEMORY_JUSTCONTAINER
+
+#define __HEADER_FILE_JUSTFILESTAT
+#ifdef __HEADER_FILE_JUSTFILESTAT
+
+typedef struct {
+    unsigned int low_date_time;
+    unsigned int high_date_time;
+} FileTime;
+
+/**
+ * -1: First file time is earlier than second file time.
+ *  0: First file time is equal to second file time.
+ *  1: First file time is later than second file time.
+ */
+int compare_file_time(FileTime* file_time_1, FileTime* file_time_2);
+
+typedef struct {
+    unsigned long long size;
+    FileTime creation_time;
+    FileTime last_write_time;
+    FileTime last_access_time;
+} FileAttributes;
+
+int get_file_attributes(char* path, FileAttributes* attributes);
+
+#endif // __HEADER_FILE_JUSTFILESTAT
+
+#define __HEADER_FILE_JUSTFILE
+#ifdef __HEADER_FILE_JUSTFILE
+
+typedef struct {
+    String path;
+    FileAttributes file_attributes;
+} FileWatcher;
+
+bool file_watcher_poll_changes(FileWatcher* file_watcher, bool* set_changed);
+
+typedef struct {
+    usize count;
+    usize capacity;
+    byte* bytes;
+} FileContent;
+
+typedef struct {
+    FileWatcher watcher;
+    FileContent content;
+    bool is_changed;
+} WatchedFile;
+
+bool watched_file_content_refresh(WatchedFile* watched_file);
+bool watched_file_is_changed(WatchedFile* watched_file);
+
+#endif // __HEADER_FILE_JUSTFILE
 
 #define __HEADER_THREAD_TASK
 #ifdef __HEADER_THREAD_TASK
@@ -5175,8 +5234,8 @@ String struct_array__pretty_tostring_in(Allocator allocator, void* arr, usize co
 #define ENUM_NAME(Enum) ENUM_NAME__##Enum
 #define ENUM_VALUE(Enum) ENUM_VALUE__##Enum
 
-#define GET_ANUM_NAME(libname) libname##__gen_enum_name
-#define GET_ANUM_VALUE(libname) libname##__gen_enum_value
+#define GET_ENUM_NAME(libname) libname##__gen_enum_name
+#define GET_ENUM_VALUE(libname) libname##__gen_enum_value
 
 // -----
 
