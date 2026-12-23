@@ -46,18 +46,22 @@
 // TODO
 /**
  * TODO:
- * - handle enum types
- * - handle void type (ofc void*, not void)
- * - handle multi layer pointers (i.e. uint32***)
- * - handle multi dimension arrays (i.e. arr[3][5][6])
- * - handle type aliasing with `alias()`
  * - function pointer `function_ptr()`
- * - IMPORTANT: find a way to solve "include order" and "type not defined in introspect file" issues
  * - IMPORTANT: support dynarray count/capacity other than usize
+ * - IMPORTANT: fix token string within name word
+ * 
+ * DONE:
+ * - DONE: handle enum types
+ * - DONE: handle void type (ofc void*, not void)
+ * - DONE: handle multi layer pointers (i.e. uint32***)
+ * - DONE: handle multi dimension arrays (i.e. arr[3][5][6])
+ * - DONE: handle type aliasing with `alias()`
+ * - DONE: IMPORTANT: find a way to solve "include order" and "type not defined in introspect file" issues
  */
 
+// introspect // TODO: fix token string within name word
 typedef enum {
-    TYPE_void, // TODO
+    TYPE_void,
     TYPE_char,
     TYPE_byte,
     TYPE_bool,
