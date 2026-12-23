@@ -7,6 +7,7 @@
 
 bool char_is_eof(char ch);
 bool char_is_whitespace(char ch);
+bool char_is_word(char ch);
 
 usize cstr_length(const char* cstr);
 char* cstr_nclone(const char* cstr, usize count);

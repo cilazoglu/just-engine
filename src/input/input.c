@@ -180,7 +180,22 @@ void SYSTEM_INPUT_get_mouse_inputs(MouseInputs* RES_mouse_inputs) {
     update_mouse_wheel2_value(RES_mouse_inputs, GetMouseWheelMoveV());
 }
 
+void SYSTEM_INPUT_get_gamepad_inputs(GamepadInputs* RES_gamepad_inputs, uint32 gamepad_id) {
+    for (uint32 button = 0; button < MAX_MOUSE_BUTTONS; button++) {
+        update_gamepad_button_state(RES_gamepad_inputs, button, IsGamepadButtonDown(gamepad_id, button));
+    }
+
+    uint32 axis_count = GetGamepadAxisCount(gamepad_id);
+    axis_count = MIN(axis_count, MAX_GAMEPAD_AXES);
+    for (uint32 axis = 0; axis < axis_count && axis < MAX_GAMEPAD_AXES; axis++) {
+        update_gamepad_axis_value(RES_gamepad_inputs, axis, GetGamepadAxisMovement(gamepad_id, axis));
+    }
+}
+
 void SYSTEM_INPUT_set_input(JustInput* RES_input) {
     SYSTEM_INPUT_get_keyboard_inputs(&RES_input->keyboard);
     SYSTEM_INPUT_get_mouse_inputs(&RES_input->mouse);
+    for (uint32 gamepad_id = 0; gamepad_id < MAX_GAMEPADS; gamepad_id++) {
+        SYSTEM_INPUT_get_gamepad_inputs(&RES_input->gamepads[gamepad_id], gamepad_id);
+    }
 }

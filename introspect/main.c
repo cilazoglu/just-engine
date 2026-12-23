@@ -279,17 +279,17 @@ bool parse_introspect_database(String content, IntrospectDatabase* set_db) {
     void* config_section = NULL;
     
     StringView lines = string_view_trimmed(string_as_view(content));
-    printf("-- parse_introspect_database --\n");
-    printf("-- start --\n");
+    // printf("-- parse_introspect_database --\n");
+    // printf("-- start --\n");
     while (lines.count != 0) {
         StringViewPair split = string_view_split_on_first(lines, '\n');
         StringView this_line = split.first;
         lines = string_view_trimmed(split.second);
         
-        printf("-\n");
-        println_string_view(this_line);
-        printf("(left: %llu)\n", lines.count);
-        printf("-\n");
+        // printf("-\n");
+        // println_string_view(this_line);
+        // printf("(left: %llu)\n", lines.count);
+        // printf("-\n");
 
         StringView this_line_trimmed = string_view_trimmed(this_line);
         if (this_line_trimmed.count == 0) {
@@ -337,12 +337,12 @@ bool parse_introspect_database(String content, IntrospectDatabase* set_db) {
                 IntrospectStructRecord record = {0};
                 record.typename = string_from_view(field_name);
 
-                printf("=\n");
-                println_string_view(field_name);
-                println_string_view(field_value);
-                println_string_view(field_value_size);
-                println_string_view(field_value_alignment);
-                printf("=\n");
+                // printf("=\n");
+                // println_string_view(field_name);
+                // println_string_view(field_value);
+                // println_string_view(field_value_size);
+                // println_string_view(field_value_alignment);
+                // printf("=\n");
                 
                 bool success = false;
                 string_view_use_as_cstr(field_value_size, char* size_str, ({
@@ -365,7 +365,7 @@ bool parse_introspect_database(String content, IntrospectDatabase* set_db) {
             }
         }
     }
-    printf("-- end --\n");
+    // printf("-- end --\n");
 
     *set_db = db;
     return true;
@@ -378,15 +378,15 @@ bool add_introspect_database(String path) {
     String content = string_new();
     string_nappend_cstr(&content, (char*)wfile.content.bytes, wfile.content.count);
 
-    printf("(%hhd) content bytes: %llu (<0x%p>)\n", s, wfile.content.count, wfile.content.bytes);
-    println_string(content);
+    // printf("(%hhd) content bytes: %llu (<0x%p>)\n", s, wfile.content.count, wfile.content.bytes);
+    // println_string(content);
 
     IntrospectDatabase db = {0};
-    printf("start parse\n");
+    // printf("start parse\n");
     bool success = parse_introspect_database(content, &db);
     std_free(wfile.content.bytes);
 
-    printf("(%d) db: %llu, %llu, <0x%p>\n", success, db.struct_database.count, db.struct_database.capacity, db.struct_database.struct_records);
+    // printf("(%d) db: %llu, %llu, <0x%p>\n", success, db.struct_database.count, db.struct_database.capacity, db.struct_database.struct_records);
     if (success) {
         // merge introspect database
         for (usize i = 0; i < db.metadata.libnames.count; i++) {
@@ -408,7 +408,7 @@ bool add_introspect_database(String path) {
 bool db_get_struct_by_type(String typename, IntrospectStructRecord** set_record) {
     for (usize i = 0; i < INTROSPECT_DATABASE.struct_database.count; i++) {
         IntrospectStructRecord* record = &INTROSPECT_DATABASE.struct_database.struct_records[i];
-        println_string(record->typename);
+        // println_string(record->typename);
         if (ss_equals(record->typename, typename)) {
             *set_record = record;
             return true;
@@ -696,7 +696,7 @@ void compute_field_type(FieldInfoExt* field) {
 
 void set_reference_offsets(StructInfo* struct_info, FieldInfoExt* field) {
     if (cstr_equals(field->field_info.fieldname, "cstr")) {
-        printf("mode_string(%hhu): [%s]\n", field->field_ext.ext_mode_string, field->field_ext.string_count_field);
+        // printf("mode_string(%hhu): [%s]\n", field->field_ext.ext_mode_string, field->field_ext.string_count_field);
     }
     char* find_field =
         field->field_ext.ext_mode_dynarray ? field->field_ext.dynarray_count_field
@@ -830,12 +830,12 @@ void compute_enums() {
 
     for (usize i = 0; i < INTROSPECTED_ENUMS.count; i++) {
         EnumInfo* enum_info = &INTROSPECTED_ENUMS.enums[i];
-        printf("enum: [%s] -> [%s]\n", enum_info->type_name.cstr, enum_info->proxy_type_name.cstr);
+        // printf("enum: [%s] -> [%s]\n", enum_info->type_name.cstr, enum_info->proxy_type_name.cstr);
         for (usize m = 0; m < enum_info->count; m++) {
             EnumMemberInfo* enum_member_info = &enum_info->members[m];
-            printf("member: [%s] -> [%s] = [%s]\n", enum_member_info->name, enum_member_info->proxy_name, enum_member_info->value);
+            // printf("member: [%s] -> [%s] = [%s]\n", enum_member_info->name, enum_member_info->proxy_name, enum_member_info->value);
         }
-        printf("-----\n");
+        // printf("-----\n");
     }
 }
 
@@ -1526,7 +1526,7 @@ void generate_introspect_for_struct(StringView struct_def) {
     StringTokenOut token;
     
     peek_token(&tokens_iter, &token);
-    println_string_view(token.token);
+    // println_string_view(token.token);
     expect_token(&tokens_iter, Token_typedef);
     if (next_token(&tokens_iter, &token)) {
         StructInfo struct_info = parse_struct_2(&tokens_iter, token);
@@ -1619,7 +1619,7 @@ FieldInfoExt parse_field_2(StringTokensIter* tokens_iter, StringTokenOut token) 
 
                         string_append_cstr(&fname, field_info.fieldname);
                         std_free(field_info.fieldname);
-                        println_string(fname);
+                        // println_string(fname);
                         field_info.fieldname = fname.cstr;
 
                         field_info.union_name = cstr_nclone(token.token.str, token.token.count);
@@ -1868,9 +1868,9 @@ UnionInfo parse_union_2(StringTokensIter* tokens_iter, StringTokenOut token) {
     StringView s1 = string_as_view(type_str);
     StringView s2 = string_view_trimmed(s1);
     String s3 = string_from_view(s2);
-    println_string_view(s1);
-    println_string_view(s2);
-    println_string(s3);
+    // println_string_view(s1);
+    // println_string_view(s2);
+    // println_string(s3);
     String type_str_trimmed = string_from_view(string_view_trimmed(string_as_view(type_str)));
     free_string(type_str);
 
@@ -1999,13 +1999,13 @@ EnumMemberInfo parse_enum_member(StringTokensIter* tokens_iter, StringTokenOut t
             // TODO: handle last member no comma at the end 
             StringViewPair svp = string_view_split_on_first(tokens_iter->cursor, ',');
             JUST_LOG_INFO("value: [");
-            print_string_view(svp.first);
-            printf("]\n");
+            // print_string_view(svp.first);
+            // printf("]\n");
             tokens_iter->cursor = svp.second;
             StringView enum_value = string_view_trimmed(svp.first);
             JUST_LOG_INFO("enum_value: [");
-            print_string_view(enum_value);
-            printf("]\n");
+            // print_string_view(enum_value);
+            // printf("]\n");
             if (enum_value.count != 0) {
                 enum_member_info.value = string_from_view(enum_value).cstr;
                 enum_member_info.iota = false;
@@ -2157,7 +2157,7 @@ void generate_introspect_for_enum(StringView enum_def) {
     StringTokenOut token;
     
     peek_token(&tokens_iter, &token);
-    println_string_view(token.token);
+    // println_string_view(token.token);
     expect_token(&tokens_iter, Token_typedef);
     if (next_token(&tokens_iter, &token)) {
         EnumInfo enum_info = parse_enum(&tokens_iter, token);
@@ -2608,7 +2608,7 @@ bool generate_introspect(String int_filename) {
                 if (ch == ';') {
                     StringView struct_def_view = string_as_view(struct_def_str);
                     StringView kind_substr = string_view_slice_view(struct_def_view, 0, paren_open_pos + 1);
-                    println_string_view(kind_substr);
+                    // println_string_view(kind_substr);
                     if (string_view_contains_cstr(kind_substr, "enum")) {
                         JUST_LOG_DEBUG("is enum\n");
                         generate_introspect_for_enum(struct_def_view);
@@ -2777,6 +2777,8 @@ typedef struct {
 } ProcessIds;
 
 int main(int argc, char* argv[]) {
+    SET_LOG_LEVEL(LOG_LEVEL_WARN);
+
     uint32 argc_self = 1;
     uint32 argc_known = 3;
     uint32 argc_left = argc_self + argc_known;
@@ -2796,25 +2798,30 @@ int main(int argc, char* argv[]) {
     String genoutput_db_path = string_new();
     string_append_format(genoutput_db_path, "%s/introspect_gen__%s.db", arg__genroot_path.cstr, arg__genlibname.cstr);
 
-    println_string(arg__scanroot_path);
-    println_string(arg__genroot_path);
-    println_string(arg__genlibname);
+    // println_string(arg__scanroot_path);
+    // println_string(arg__genroot_path);
+    // println_string(arg__genlibname);
     
-    println_string(genoutput_header_path);
-    println_string(genoutput_impl_path);
-    println_string(genoutput_db_path);
+    // println_string(genoutput_header_path);
+    // println_string(genoutput_impl_path);
+    // println_string(genoutput_db_path);
+
+    bool arg__gen_db = false;
 
     bool on_db_section = false;
     StringList db_paths = {0};
     StringList include_paths = {0};
     for (uint32 i = argc_left; i < argc; i++) {
         String arg = string_from_cstr(argv[i]);
-        println_string(arg);
+        // println_string(arg);
         if (scs_equals(arg, "--start-db")) {
             on_db_section = true;
         }
         else if (scs_equals(arg, "--end-db")) {
             on_db_section = false;
+        }
+        else if (scs_equals(arg, "--gen-db")) {
+            arg__gen_db = true;
         }
         else {
             if (on_db_section) {
@@ -2827,28 +2834,28 @@ int main(int argc, char* argv[]) {
     }
 
     for (usize i = 0; i < db_paths.count; i++) {
-        println_string(db_paths.items[i]);
+        // println_string(db_paths.items[i]);
         add_introspect_database(db_paths.items[i]);
     }
 
-    printf("-- DB --\n");
-    printf("metadata\n");
-    for (usize i = 0; i < INTROSPECT_DATABASE.metadata.libnames.count; i++) {
-        String db_libname = INTROSPECT_DATABASE.metadata.libnames.items[i];
-        printf(
-            "%s\n",
-            db_libname.cstr
-        );
-    }
-    printf("structs\n");
-    for (usize i = 0; i < INTROSPECT_DATABASE.struct_database.count; i++) {
-        IntrospectStructRecord* record = &INTROSPECT_DATABASE.struct_database.struct_records[i];
-        printf(
-            "%s: %llu, %llu\n",
-            record->typename.cstr, record->layout.size, record->layout.alignment
-        );
-    }
-    printf("-- DB --\n");
+    // printf("-- DB --\n");
+    // printf("metadata\n");
+    // for (usize i = 0; i < INTROSPECT_DATABASE.metadata.libnames.count; i++) {
+    //     String db_libname = INTROSPECT_DATABASE.metadata.libnames.items[i];
+    //     printf(
+    //         "%s\n",
+    //         db_libname.cstr
+    //     );
+    // }
+    // printf("structs\n");
+    // for (usize i = 0; i < INTROSPECT_DATABASE.struct_database.count; i++) {
+    //     IntrospectStructRecord* record = &INTROSPECT_DATABASE.struct_database.struct_records[i];
+    //     printf(
+    //         "%s: %llu, %llu\n",
+    //         record->typename.cstr, record->layout.size, record->layout.alignment
+    //     );
+    // }
+    // printf("-- DB --\n");
 
     SCANROOT = clone_string(arg__scanroot_path);
     add_as_excluded_file(genoutput_header_path);
@@ -2990,8 +2997,9 @@ int main(int argc, char* argv[]) {
         fclose(file);
     }
 
-    StringBuilder db_gen = gen_introspect_database(arg__genlibname);
-    {
+    if (arg__gen_db) {
+        StringBuilder db_gen = gen_introspect_database(arg__genlibname);
+        
         char* filename = genoutput_db_path.cstr;
         StringBuilder* content = &db_gen;
 

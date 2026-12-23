@@ -48,7 +48,6 @@
  * TODO:
  * - function pointer `function_ptr()`
  * - IMPORTANT: support dynarray count/capacity other than usize
- * - IMPORTANT: fix token string within name word
  * 
  * DONE:
  * - DONE: handle enum types
@@ -57,9 +56,10 @@
  * - DONE: handle multi dimension arrays (i.e. arr[3][5][6])
  * - DONE: handle type aliasing with `alias()`
  * - DONE: IMPORTANT: find a way to solve "include order" and "type not defined in introspect file" issues
+ * - DONE: IMPORTANT: fix token string within name word
  */
 
-introspect // TODO: fix token string within name word
+introspect
 typedef enum {
     TYPE_void,
     TYPE_char,

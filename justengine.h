@@ -1569,6 +1569,7 @@ Allocator just_as_arena_allocator(ArenaAllocator* arena_allocator);
 
 bool char_is_eof(char ch);
 bool char_is_whitespace(char ch);
+bool char_is_word(char ch);
 
 usize cstr_length(const char* cstr);
 char* cstr_nclone(const char* cstr, usize count);
@@ -1597,18 +1598,18 @@ bool cstr_equals(const char* cstr1, const char* cstr2);
     } while (0)
 
 typedef struct {
-    Allocator allocator;
+    Allocator allocator ignore();
     usize count;
     usize capacity;
     union {
-        char* str;
-        char* cstr;
+        char* str mode_string(count);
+        char* cstr mode_string(count);
     };
 } String;
 
 typedef struct {
     usize count;
-    char* str;
+    char* str mode_string(count);
 } StringView;
 
 typedef struct {
@@ -1624,13 +1625,13 @@ typedef struct {
 typedef struct {
     usize count;
     usize capacity;
-    String* items;
+    String* items mode_dynarray(count);
 } StringList;
 
 typedef struct {
     usize count;
     usize capacity;
-    StringView* items;
+    StringView* items mode_dynarray(count);
 } StringViewList;
 
 String string_new();
@@ -3119,10 +3120,30 @@ TextureHandle file_load_texture(
 #define __HEADER_INPUT_INPUT
 #ifdef __HEADER_INPUT_INPUT
 
+// rcore: Configuration values
+//------------------------------------------------------------------------------------
+// #define MAX_FILEPATH_CAPACITY        8192       // Maximum file paths capacity
+// #define MAX_FILEPATH_LENGTH          4096       // Maximum length for filepaths (Linux PATH_MAX default value)
+
+// #define MAX_KEYBOARD_KEYS             512       // Maximum number of keyboard keys supported
+// #define MAX_MOUSE_BUTTONS               8       // Maximum number of mouse buttons supported
+// #define MAX_GAMEPADS                    4       // Maximum number of gamepads supported
+// #define MAX_GAMEPAD_AXIS                8       // Maximum number of axis supported (per gamepad)
+// #define MAX_GAMEPAD_BUTTONS            32       // Maximum number of buttons supported (per gamepad)
+// #define MAX_GAMEPAD_VIBRATION_TIME      2.0f    // Maximum vibration time in seconds
+// #define MAX_TOUCH_POINTS                8       // Maximum number of touch points supported
+// #define MAX_KEY_PRESSED_QUEUE          16       // Maximum number of keys in the key input queue
+// #define MAX_CHAR_PRESSED_QUEUE         16       // Maximum number of characters in the char input queue
+
+// #define MAX_DECOMPRESSION_SIZE         64       // Max size allocated for decompression in MB
+
+// #define MAX_AUTOMATION_EVENTS       16384       // Maximum number of automation events to record
+//------------------------------------------------------------------------------------
+
 // same MAX definitions as in raylib
 #define MAX_KEYBOARD_KEYS 512
 #define MAX_MOUSE_BUTTONS 8
-// #define MAX_GAMEPADS 4
+#define MAX_GAMEPADS 4
 #define MAX_GAMEPAD_BUTTONS 32
 #define MAX_GAMEPAD_AXES 8
 
@@ -3210,7 +3231,7 @@ uint32 controls_map_get_control(ControlsMap* controls, uint32 input);
 typedef struct {
     KeyInputs keyboard;
     MouseInputs mouse;
-    GamepadInputs gamepad;
+    GamepadInputs gamepads[MAX_GAMEPADS];
     ControlsMap controls;
 } JustInput;
 
@@ -3218,6 +3239,7 @@ typedef struct {
 
 void SYSTEM_INPUT_get_keyboard_inputs(KeyInputs* RES_key_inputs);
 void SYSTEM_INPUT_get_mouse_inputs(MouseInputs* RES_mouse_inputs);
+void SYSTEM_INPUT_get_gamepad_inputs(GamepadInputs* RES_gamepad_inputs, uint32 gamepad_id);
 void SYSTEM_INPUT_set_input(JustInput* RES_input);
 
 #endif // __HEADER_INPUT_INPUT
