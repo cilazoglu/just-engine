@@ -37,6 +37,11 @@ extern StructTypeInfo StructTypeInfo__JustClay_PointerState;
 bool justengine__get_structtypeinfo(char* typename, StructTypeInfo* set_type_info);
 
 
+#define ENUM_VALID_COUNT__Type 17
+#define ENUM_COUNT__Type 17
+const char* ENUM_NAME__Type(uint32 val);
+uint32 ENUM_VALUE__Type(char* name);
+
 
 bool justengine__get_enum_name(char* typename, uint32 val, char** set_name);
 bool justengine__get_enum_value(char* typename, char* name, uint32* set_val);

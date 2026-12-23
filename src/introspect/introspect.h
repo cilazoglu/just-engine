@@ -59,7 +59,7 @@
  * - DONE: IMPORTANT: find a way to solve "include order" and "type not defined in introspect file" issues
  */
 
-// introspect // TODO: fix token string within name word
+introspect // TODO: fix token string within name word
 typedef enum {
     TYPE_void,
     TYPE_char,

@@ -19,6 +19,13 @@ bool char_is_whitespace(char ch) {
         || ch == '\f';
 }
 
+bool char_is_word(char ch) {
+    return (ch >= 'a' && ch <= 'z')
+        || (ch >= 'A' && ch <= 'Z')
+        || (ch >= '0' && ch <= '9')
+        || ch == '_';
+}
+
 // cstr
 
 usize cstr_length(const char* cstr) {
@@ -433,32 +440,64 @@ StringViewPair string_view_split_on_last(StringView string_view, char ch) {
     }
 }
 
+bool string_contains_sv(String string, StringView string_view) {
+    return string_view_contains_sv(string_as_view(string), string_view);
+}
 bool string_contains_cstr(String string, char* cstr) {
-    StringView cstr_view = cstr_as_view(cstr);
-    for (usize i = 0; i < string.count; i++) {
-        if (string.count - i < cstr_view.count) {
+    return string_view_contains_cstr(string_as_view(string), cstr);
+}
+bool string_view_contains_sv(StringView sv_base, StringView sv_check) {
+    for (usize i = 0; i < sv_base.count; i++) {
+        if (sv_base.count - i < sv_check.count) {
             return false;
         }
-        StringView check = string_slice_view(string, i, cstr_view.count);
-        if (svsv_equals(cstr_view, check)) {
+        StringView check = string_view_slice_view(sv_base, i, sv_check.count);
+        if (svsv_equals(sv_check, check)) {
             return true;
         }
     }
     return false;
 }
-
 bool string_view_contains_cstr(StringView string_view, char* cstr) {
     StringView cstr_view = cstr_as_view(cstr);
-    for (usize i = 0; i < string_view.count; i++) {
-        if (string_view.count - i < cstr_view.count) {
-            return false;
-        }
-        StringView check = string_view_slice_view(string_view, i, cstr_view.count);
-        if (svsv_equals(cstr_view, check)) {
-            return true;
-        }
+    return string_view_contains_sv(string_view, cstr_view);
+}
+
+bool string_starts_with_sv(String string, StringView string_view) {
+    return string_view_starts_with_sv(string_as_view(string), string_view);
+}
+bool string_starts_with_cstr(String string, char* cstr) {
+    return string_view_starts_with_cstr(string_as_view(string), cstr);
+}
+bool string_view_starts_with_sv(StringView sv_base, StringView sv_check) {
+    if (sv_base.count < sv_check.count) {
+        return false;
     }
-    return false;
+    StringView check = string_view_slice_view(sv_base, 0, sv_check.count);
+    return svsv_equals(sv_check, check);
+}
+bool string_view_starts_with_cstr(StringView string_view, char* cstr) {
+    StringView cstr_view = cstr_as_view(cstr);
+    return string_view_starts_with_sv(string_view, cstr_view);
+}
+
+bool string_ends_with_sv(String string, StringView string_view) {
+    return string_view_ends_with_sv(string_as_view(string), string_view);
+}
+bool string_ends_with_cstr(String string, char* cstr) {
+    return string_view_ends_with_cstr(string_as_view(string), cstr);
+}
+bool string_view_ends_with_sv(StringView sv_base, StringView sv_check) {
+    if (sv_base.count < sv_check.count) {
+        return false;
+    }
+    usize start = sv_base.count - sv_check.count;
+    StringView check = string_view_slice_view(sv_base, start, sv_check.count);
+    return svsv_equals(sv_check, check);
+}
+bool string_view_ends_with_cstr(StringView string_view, char* cstr) {
+    StringView cstr_view = cstr_as_view(cstr);
+    return string_view_ends_with_sv(string_view, cstr_view);
 }
 
 StringView string_view_trimmed(StringView string_view) {
@@ -719,7 +758,109 @@ void free_tokens_iter(StringTokensIter* tokens_iter) {
     }
 }
 
+static bool respects_word_boundaries(StringView original, StringView cursor, StringView candidate) {
+    if (candidate.count == 0) {
+        return false;
+    }
+
+    /* Left boundary: if the token starts with a word char, the preceding char
+     * in the original input cannot also be a word char. */
+    if (char_is_word(candidate.str[0]) && cursor.str > original.str) {
+        char prev = cursor.str[-1];
+        if (char_is_word(prev)) {
+            return false;
+        }
+    }
+
+    /* Right boundary: if the token ends with a word char, the following char
+     * cannot also be a word char. */
+    if (char_is_word(candidate.str[candidate.count - 1]) && cursor.count > candidate.count) {
+        char next = cursor.str[candidate.count];
+        if (char_is_word(next)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 bool next_token_peekable(StringTokensIter* tokens_iter, StringTokenOut* token_out, bool peek) {
+    if (!tokens_iter || !token_out) {
+        return false;
+    }
+
+    StringView cursor = tokens_iter->cursor;
+
+    // skip whitespace
+    while (cursor.count > 0 && cursor.str && char_is_whitespace(cursor.str[0])) {
+        cursor.str += 1;
+        cursor.count -= 1;
+    }
+
+    if (!peek) {
+        tokens_iter->cursor = cursor;
+    }
+
+    if (cursor.count == 0 || !cursor.str) {
+        return false;
+    }
+
+    const StringToken* best_match = NULL;
+
+    for (usize i = 0; i < tokens_iter->token_count; i++) {
+        const StringToken* candidate = &tokens_iter->tokens[i];
+        StringView candidate_token_sv = string_as_view(candidate->token);
+        if (!string_view_starts_with_sv(cursor, candidate_token_sv)) {
+            continue;
+        }
+        if (!respects_word_boundaries(tokens_iter->original, cursor, candidate_token_sv)) {
+            continue;
+        }
+
+        if (!best_match || candidate->token.count > best_match->token.count) {
+            best_match = candidate;
+        }
+    }
+
+    if (best_match) {
+        usize len = best_match->token.count;
+        token_out->id = (int64)best_match->id;
+        token_out->free_word = false;
+        token_out->token = (StringView){
+            .count = len,
+            .str = cursor.str,
+        };
+
+        if (!peek) {
+            tokens_iter->cursor.str += len;
+            tokens_iter->cursor.count -= len;
+        }
+        return true;
+    }
+
+    /* Fallback: consume a contiguous word/field name if present, else 1 byte */
+    usize len = 1;
+    if (char_is_word(cursor.str[0])) {
+        while (len < cursor.count && char_is_word(cursor.str[len])) {
+            len++;
+        }
+    }
+
+    token_out->id = -1;
+    token_out->free_word = true;
+    token_out->token = (StringView){
+        .count = len,
+        .str = cursor.str,
+    };
+
+    if (!peek) {
+        tokens_iter->cursor.str += len;
+        tokens_iter->cursor.count -= len;
+    }
+    return true;
+}
+
+bool old__next_token_peekable(StringTokensIter* tokens_iter, StringTokenOut* token_out, bool peek) {
     StringView start = tokens_iter->cursor;
 
     usize word_start_inc = 0;

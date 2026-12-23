@@ -34,6 +34,11 @@ StructTypeInfo StructTypeInfo__JustClay_PointerState;
 bool justengine__get_structtypeinfo(char* typename, StructTypeInfo* set_type_info);
 
 
+#define ENUM_VALID_COUNT__Type 17
+#define ENUM_COUNT__Type 17
+const char* ENUM_NAME__Type(uint32 val);
+uint32 ENUM_VALUE__Type(char* name);
+
 
 bool justengine__get_enum_name(char* typename, uint32 val, char** set_name);
 bool justengine__get_enum_value(char* typename, char* name, uint32* set_val);
@@ -477,12 +482,77 @@ bool justengine__get_structtypeinfo(char* typename, StructTypeInfo* set_type_inf
 }
 
 
+typedef enum {
+	IntrospectProxy__TYPE_void,
+	IntrospectProxy__TYPE_char,
+	IntrospectProxy__TYPE_byte,
+	IntrospectProxy__TYPE_bool,
+	IntrospectProxy__TYPE_uint8,
+	IntrospectProxy__TYPE_uint16,
+	IntrospectProxy__TYPE_uint32,
+	IntrospectProxy__TYPE_uint64,
+	IntrospectProxy__TYPE_int8,
+	IntrospectProxy__TYPE_int16,
+	IntrospectProxy__TYPE_int32,
+	IntrospectProxy__TYPE_int64,
+	IntrospectProxy__TYPE_usize,
+	IntrospectProxy__TYPE_float32,
+	IntrospectProxy__TYPE_float64,
+	IntrospectProxy__TYPE_struct,
+	IntrospectProxy__TYPE_union,
+} IntrospectProxy__Type;
+
+const char* ENUM_NAME__Type(uint32 val) {
+	switch (val) {
+		case IntrospectProxy__TYPE_void: return "TYPE_void";
+		case IntrospectProxy__TYPE_char: return "TYPE_char";
+		case IntrospectProxy__TYPE_byte: return "TYPE_byte";
+		case IntrospectProxy__TYPE_bool: return "TYPE_bool";
+		case IntrospectProxy__TYPE_uint8: return "TYPE_uint8";
+		case IntrospectProxy__TYPE_uint16: return "TYPE_uint16";
+		case IntrospectProxy__TYPE_uint32: return "TYPE_uint32";
+		case IntrospectProxy__TYPE_uint64: return "TYPE_uint64";
+		case IntrospectProxy__TYPE_int8: return "TYPE_int8";
+		case IntrospectProxy__TYPE_int16: return "TYPE_int16";
+		case IntrospectProxy__TYPE_int32: return "TYPE_int32";
+		case IntrospectProxy__TYPE_int64: return "TYPE_int64";
+		case IntrospectProxy__TYPE_usize: return "TYPE_usize";
+		case IntrospectProxy__TYPE_float32: return "TYPE_float32";
+		case IntrospectProxy__TYPE_float64: return "TYPE_float64";
+		case IntrospectProxy__TYPE_struct: return "TYPE_struct";
+		case IntrospectProxy__TYPE_union: return "TYPE_union";
+		default: PANIC("[Type] Unknown Enum Value: %d\n", val);
+	}
+}
+uint32 ENUM_VALUE__Type(char* name) {
+	if (cstr_equals(name, "TYPE_void")) return IntrospectProxy__TYPE_void;
+	if (cstr_equals(name, "TYPE_char")) return IntrospectProxy__TYPE_char;
+	if (cstr_equals(name, "TYPE_byte")) return IntrospectProxy__TYPE_byte;
+	if (cstr_equals(name, "TYPE_bool")) return IntrospectProxy__TYPE_bool;
+	if (cstr_equals(name, "TYPE_uint8")) return IntrospectProxy__TYPE_uint8;
+	if (cstr_equals(name, "TYPE_uint16")) return IntrospectProxy__TYPE_uint16;
+	if (cstr_equals(name, "TYPE_uint32")) return IntrospectProxy__TYPE_uint32;
+	if (cstr_equals(name, "TYPE_uint64")) return IntrospectProxy__TYPE_uint64;
+	if (cstr_equals(name, "TYPE_int8")) return IntrospectProxy__TYPE_int8;
+	if (cstr_equals(name, "TYPE_int16")) return IntrospectProxy__TYPE_int16;
+	if (cstr_equals(name, "TYPE_int32")) return IntrospectProxy__TYPE_int32;
+	if (cstr_equals(name, "TYPE_int64")) return IntrospectProxy__TYPE_int64;
+	if (cstr_equals(name, "TYPE_usize")) return IntrospectProxy__TYPE_usize;
+	if (cstr_equals(name, "TYPE_float32")) return IntrospectProxy__TYPE_float32;
+	if (cstr_equals(name, "TYPE_float64")) return IntrospectProxy__TYPE_float64;
+	if (cstr_equals(name, "TYPE_struct")) return IntrospectProxy__TYPE_struct;
+	if (cstr_equals(name, "TYPE_union")) return IntrospectProxy__TYPE_union;
+	PANIC("[Type] Unknown Enum Name: %s\n", name);
+}
+
 
 bool justengine__get_enum_name(char* typename, uint32 val, char** set_name) {
+	if (cstr_equals(typename, "Type")) { *set_name = (char*)ENUM_NAME(Type)(val); return true; }
 	return false;
 }
 
 bool justengine__get_enum_value(char* typename, char* name, uint32* set_val) {
+	if (cstr_equals(typename, "Type")) { *set_val = ENUM_VALUE(Type)(name); return true; }
 	return false;
 }
 

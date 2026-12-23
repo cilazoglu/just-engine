@@ -1718,8 +1718,20 @@ StringViewPair string_view_split_at(StringView string_view, usize index);
 StringViewPair string_view_split_on_first(StringView string_view, char ch);
 StringViewPair string_view_split_on_last(StringView string_view, char ch);
 
+bool string_contains_sv(String string, StringView string_view);
 bool string_contains_cstr(String string, char* cstr);
+bool string_view_contains_sv(StringView sv_base, StringView sv_check);
 bool string_view_contains_cstr(StringView string_view, char* cstr);
+
+bool string_starts_with_sv(String string, StringView string_view);
+bool string_starts_with_cstr(String string, char* cstr);
+bool string_view_starts_with_sv(StringView sv_base, StringView sv_check);
+bool string_view_starts_with_cstr(StringView string_view, char* cstr);
+
+bool string_ends_with_sv(String string, StringView string_view);
+bool string_ends_with_cstr(String string, char* cstr);
+bool string_view_ends_with_sv(StringView sv_base, StringView sv_check);
+bool string_view_ends_with_cstr(StringView string_view, char* cstr);
 
 StringView string_view_trimmed(StringView string_view);
 void string_view_replace_all(StringView string_view, char find, char replace);
