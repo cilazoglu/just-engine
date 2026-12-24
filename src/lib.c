@@ -4,6 +4,8 @@
 #include "raylib.h"
 #include "raymath.h"
 
+#define CIMGUI_DEFINE_ENUMS_AND_STRUCTS
+#include "cimgui.h"
 #include "raycimgui.h"
 
 #include "justcstd.h"
@@ -131,6 +133,11 @@ void just_engine_run(JustChapters chapters, JustEngineInit init, JustEngineDeini
     SetWindowMonitor(GetMonitorCount()-1);
 
 	rligSetup(true);
+    // if the linked ImGui has docking, enable it.
+	// this will only be true if you use the docking branch of ImGui.
+    #ifdef IMGUI_HAS_DOCK
+        igGetIO_Nil()->ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    #endif
 
     if (init.use_network_subsystem) {
         configure_network_system(init.network.config);
@@ -270,6 +277,10 @@ void JUST_SYSTEM_FRAME_BEGIN_set_delta_time() {
 
 void JUST_SYSTEM_FRAME_BEGIN_begin_imgui() {
     rligBegin();
+    #ifdef IMGUI_HAS_DOCK
+    // set ImGuiDockNodeFlags_PassthruCentralNode so that we can see the raylib contents behind the dockspace
+    igDockSpaceOverViewport(0,  NULL, ImGuiDockNodeFlags_PassthruCentralNode, NULL);
+    #endif
 }
 
 // -- INPUT --

@@ -62,9 +62,9 @@ echo A | xcopy /s /e /q vendor\clay-0.14\include %LIB_DIR%\include\clay     >nul
 
 mkdir %LIB_DIR%\include\raycimgui  >nul 2>&1
 mkdir %LIB_DIR%\lib\raycimgui        >nul 2>&1
-echo A | xcopy /s /e /q vendor\raycimgui-1.92.1\include %LIB_DIR%\include\raycimgui   >nul 2>&1
-echo A | xcopy /s /e /q vendor\raycimgui-1.92.1\lib %LIB_DIR%\lib\raycimgui           >nul 2>&1
-echo A | xcopy /q vendor\raycimgui-1.92.1\bin\*.dll %LIB_DIR%\bin\                 >nul 2>&1
+echo A | xcopy /s /e /q vendor\raycimgui-1.92.1-docking\include %LIB_DIR%\include\raycimgui   >nul 2>&1
+echo A | xcopy /s /e /q vendor\raycimgui-1.92.1-docking\lib %LIB_DIR%\lib\raycimgui           >nul 2>&1
+echo A | xcopy /q vendor\raycimgui-1.92.1-docking\bin\*.dll %LIB_DIR%\bin\                 >nul 2>&1
 
 @REM TODO: find better approach, ex: separate rlcimgui
 @REM mkdir %LIB_DIR%\include\extras  >nul 2>&1
@@ -83,8 +83,8 @@ echo [ARG_WITH_INTROSPECT=%ARG_WITH_INTROSPECT%]
 
 @echo on
 if defined ARG_WITH_INTROSPECT (
-    set INCLUDE=-Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1/include -Isrc
-	call run "%LIB_DIR%/bin/introspect.exe" %SRC_DIR% . justengine --gen-db -Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1/include -Isrc
+    set INCLUDE=-Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1-docking/include -Isrc
+	call run "%LIB_DIR%/bin/introspect.exe" %SRC_DIR% . justengine --gen-db -Ivendor/openssl-3.5.0/include -Ivendor/curl-8.16.0/include -Ivendor/raylib-5.0/include -Ivendor/clay-0.14/include -Ivendor/raycimgui-1.92.1-docking/include -Isrc
 )
 
 @echo off
