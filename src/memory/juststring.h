@@ -197,6 +197,15 @@ StringWordsIter string_iter_words(String string);
 bool next_word(StringWordsIter* words_iter, StringView* word_out);
 
 typedef struct {
+    char delim;
+    StringView cursor;
+} StringDelimIter;
+
+StringDelimIter string_view_iter_delim(StringView string_view, char delim);
+StringDelimIter string_iter_delim(String string, char delim);
+bool delim_iter_next_item(StringDelimIter* delim_iter, StringView* item_out);
+
+typedef struct {
     StringView cursor;
 } StringVarDelimIter;
 

@@ -701,6 +701,36 @@ bool next_word(StringWordsIter* words_iter, StringView* word_out) {
     return true;
 }
 
+StringDelimIter string_view_iter_delim(StringView string_view, char delim) {
+    return (StringDelimIter) {
+        .delim = delim,
+        .cursor = string_view,
+    };
+}
+
+StringDelimIter string_iter_delim(String string, char delim) {
+    return string_view_iter_delim(string_as_view(string), delim);
+}
+
+bool delim_iter_next_item(StringDelimIter* delim_iter, StringView* item_out) {
+    if (delim_iter->cursor.count == 0) {
+        return false;
+    }
+
+    char delim = delim_iter->delim;
+    usize i;
+    for (
+        i = 0;
+        i < delim_iter->cursor.count && delim_iter->cursor.str[i] != delim;
+        i++
+    );
+
+    *item_out = string_view_slice_view(delim_iter->cursor, 0, i);
+    delim_iter->cursor = string_view_chop_start(delim_iter->cursor, i);
+
+    return true;
+}
+
 StringVarDelimIter string_view_iter_delim_var(StringView string_view) {
     return (StringVarDelimIter) {
         .cursor = string_view,
@@ -724,6 +754,7 @@ bool next_item_until_delim(StringVarDelimIter* delim_iter, char delim, StringVie
     );
 
     *item_out = string_view_slice_view(delim_iter->cursor, 0, i);
+    delim_iter->cursor = string_view_chop_start(delim_iter->cursor, i);
 
     return true;
 }
