@@ -44,6 +44,8 @@ typedef enum {
 KeyState next_key_state(KeyState key_state, bool state_isdown);
 
 typedef struct {
+    bool deactive;
+    bool prev_deactive;
     KeyState keys[MAX_KEYBOARD_KEYS];
 } KeyInputs;
 
@@ -54,13 +56,17 @@ bool key_is_up(KeyInputs* key_inputs, uint32 key);
 bool key_is_down(KeyInputs* key_inputs, uint32 key);
 KeyState get_key_state(KeyInputs* key_inputs, uint32 key);
 
+void key_inputs_set_active(KeyInputs* key_inputs, bool active);
 void update_key_state(KeyInputs* key_inputs, uint32 key, bool state_isdown);
 void set_key_repeated(KeyInputs* key_inputs, uint32 key);
 
 typedef struct {
+    bool deactive;
+    bool prev_deactive;
     KeyState buttons[MAX_MOUSE_BUTTONS];
     Vector2 mouse_position;
     Vector2 prev_mouse_position;
+    Vector2 freeze_mouse_position;
     Vector2 wheel;
     Vector2 prev_wheel;
 } MouseInputs;
@@ -78,12 +84,15 @@ float32 get_mouse_wheel_delta(MouseInputs* mouse_inputs);
 Vector2 get_mouse_wheel2_value(MouseInputs* mouse_inputs);
 Vector2 get_mouse_wheel2_delta(MouseInputs* mouse_inputs);
 
+void mouse_inputs_set_active(MouseInputs* mouse_inputs, bool active);
 void update_mouse_button_state(MouseInputs* mouse_inputs, uint32 button, bool state_isdown);
 void update_mouse_position(MouseInputs* mouse_inputs, Vector2 position);
 void update_mouse_wheel_value(MouseInputs* mouse_inputs, float32 value);
 void update_mouse_wheel2_value(MouseInputs* mouse_inputs, Vector2 value);
 
 typedef struct {
+    bool deactive;
+    bool prev_deactive;
     KeyState buttons[MAX_GAMEPAD_BUTTONS];
     float32 axis_values[MAX_GAMEPAD_AXES];
     float32 prev_axis_values[MAX_GAMEPAD_AXES];
@@ -98,6 +107,7 @@ KeyState get_gamepad_button_state(GamepadInputs* gamepad_inputs, uint32 button);
 float32 get_gamepad_axis_value(GamepadInputs* gamepad_inputs, uint32 axis);
 float32 get_gamepad_axis_delta(GamepadInputs* gamepad_inputs, uint32 axis);
 
+void gamepad_inputs_set_active(GamepadInputs* gamepad_inputs, bool active);
 void update_gamepad_button_state(GamepadInputs* gamepad_inputs, uint32 button, bool state_isdown);
 void update_gamepad_axis_value(GamepadInputs* gamepad_inputs, uint32 axis, float32 value);
 
@@ -119,7 +129,54 @@ typedef struct {
 
 // SYSTEM
 
-void SYSTEM_INPUT_get_keyboard_inputs(KeyInputs* RES_key_inputs);
-void SYSTEM_INPUT_get_mouse_inputs(MouseInputs* RES_mouse_inputs);
-void SYSTEM_INPUT_get_gamepad_inputs(GamepadInputs* RES_gamepad_inputs, uint32 gamepad_id);
-void SYSTEM_INPUT_set_input(JustInput* RES_input);
+void SYSTEM_INPUT_poll_keyboard_inputs(KeyInputs* RES_key_inputs);
+void SYSTEM_INPUT_poll_mouse_inputs(MouseInputs* RES_mouse_inputs);
+void SYSTEM_INPUT_poll_gamepad_inputs(GamepadInputs* RES_gamepad_inputs, uint32 gamepad_id);
+void SYSTEM_INPUT_poll_inputs(JustInput* RES_input);
+
+// -----
+
+// extern JustInputs JUST_INPUTS;
+
+// Keyboard
+bool just_key_just_pressed(uint32 key);
+bool just_key_is_repeated(uint32 key);
+bool just_key_is_released(uint32 key);
+bool just_key_is_up(uint32 key);
+bool just_key_is_down(uint32 key);
+KeyState just_get_key_state(uint32 key);
+void just_key_inputs_set_active(bool active);
+
+// Mouse
+bool just_mouse_button_just_pressed(uint32 button);
+bool just_mouse_button_is_repeated(uint32 button);
+bool just_mouse_button_is_released(uint32 button);
+bool just_mouse_button_is_up(uint32 button);
+bool just_mouse_button_is_down(uint32 button);
+KeyState just_get_mouse_button_state(uint32 button);
+Vector2 just_get_mouse_position();
+Vector2 just_get_mouse_position_delta();
+float32 just_get_mouse_wheel_value();
+float32 just_get_mouse_wheel_delta();
+Vector2 just_get_mouse_wheel2_value();
+Vector2 just_get_mouse_wheel2_delta();
+void just_mouse_inputs_set_active(bool active);
+
+// Gamepad
+bool just_gamepad_button_just_pressed(uint32 gamepad_id, uint32 button);
+bool just_gamepad_button_is_repeated(uint32 gamepad_id, uint32 button);
+bool just_gamepad_button_is_released(uint32 gamepad_id, uint32 button);
+bool just_gamepad_button_is_up(uint32 gamepad_id, uint32 button);
+bool just_gamepad_button_is_down(uint32 gamepad_id, uint32 button);
+KeyState just_get_gamepad_button_state(uint32 gamepad_id, uint32 button);
+float32 just_get_gamepad_axis_value(uint32 gamepad_id, uint32 axis);
+float32 just_get_gamepad_axis_delta(uint32 gamepad_id, uint32 axis);
+void just_gamepad_inputs_set_active(uint32 gamepad_id, bool active);
+
+// Controls
+void just_controls_map_set_control(uint32 input, uint32 control);
+uint32 just_controls_map_get_input(uint32 control);
+uint32 just_controls_map_get_control(uint32 input);
+
+// System
+void SYSTEM_INPUT_just_poll_inputs();
