@@ -4599,9 +4599,16 @@ void render2d_render_entities_on_main_window_render_target(
 #define __HEADER_COROUTINE_COROUTINE
 #ifdef __HEADER_COROUTINE_COROUTINE
 
-typedef void (*CoroutineFn)(void* state, void* data);
+typedef enum {
+    Coroutine_Yield = 0,    // yield execution for the next
+    Coroutine_Suspend,      // suspend coroutine until it is resumed from outside
+    Coroutine_End,          // end and remove the coroutine from execution
+} CoroutineControl;
+
+typedef CoroutineControl (*CoroutineFn)(void* state, void* data);
 
 typedef struct {
+    bool suspended;
     CoroutineFn fn;
     void* state; // internal state within fn
     void* data; // outside state
@@ -4633,11 +4640,10 @@ typedef struct {
 
 bool add_coroutine(CoroutineExecutor* executor, Coroutine coroutine);
 bool remove_coroutine(CoroutineExecutor* executor, Coroutine coroutine);
+bool suspend_coroutine(CoroutineExecutor* executor, Coroutine coroutine);
+bool resume_coroutine(CoroutineExecutor* executor, Coroutine coroutine);
 
 void execute_coroutines(CoroutineExecutor* executor);
-
-void __end_coroutine();
-#define end_coroutine() do { __end_coroutine(); return; } while(0)
 
 #endif // __HEADER_COROUTINE_COROUTINE
 

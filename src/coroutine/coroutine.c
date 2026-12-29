@@ -14,6 +14,7 @@ static inline bool coroutine_equals(Coroutine co1, Coroutine co2) {
 
 Coroutine make_coroutine(CoroutineFn fn, void* state, void* data) {
     return (Coroutine) {
+        .suspended = false,
         .fn = fn,
         .state = state,
         .data = data,
@@ -54,19 +55,41 @@ bool remove_coroutine(CoroutineExecutor* executor, Coroutine coroutine) {
     return false;
 }
 
-static bool end_current_coroutine = false;
-void __end_coroutine() {
-    end_current_coroutine = true;
+bool suspend_coroutine(CoroutineExecutor* executor, Coroutine coroutine) {
+    usize index;
+    if (find_coroutine(executor, coroutine,  &index)) {
+        executor->coroutine_list.coroutines[index].suspended = true;
+        return true;
+    }
+    return false;
+}
+
+bool resume_coroutine(CoroutineExecutor* executor, Coroutine coroutine) {
+    usize index;
+    if (find_coroutine(executor, coroutine,  &index)) {
+        executor->coroutine_list.coroutines[index].suspended = false;
+        return true;
+    }
+    return false;
 }
 
 void execute_coroutines(CoroutineExecutor* executor) {
     for (usize i = 0; i < executor->coroutine_list.count; i++) {
         Coroutine coroutine = executor->coroutine_list.coroutines[i];
-        coroutine.fn(coroutine.state, coroutine.data);
-        if (end_current_coroutine) {
-            end_current_coroutine = false;
-            remove_coroutine_on_index(executor, i);
-            i--;
+        if (!coroutine.suspended) {
+            CoroutineControl control = coroutine.fn(coroutine.state, coroutine.data);
+            switch (control) {
+            case Coroutine_Yield:
+                break;
+            case Coroutine_Suspend:
+                coroutine.suspended = true;
+                break;
+            case Coroutine_End:
+                remove_coroutine_on_index(executor, i);
+                break;
+            default:
+                PANIC("[CoroutineControl] Unknown Variant: %d\n", control);
+            }
         }
     }
 }
